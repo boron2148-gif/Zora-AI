@@ -2,7 +2,7 @@
 # ZORA AI CHAT ENGINE
 # Creator: Nayan Boro
 
-from dataset import load_data
+from ai.dataset import load_data
 
 class ZoraAI:
 
