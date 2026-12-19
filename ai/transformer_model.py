@@ -23,17 +23,29 @@ class TransformerModel:
         if vocab_size <= 0:
             raise ValueError("Vocab size must be positive")
 
+        if dimension <= 0:
+            raise ValueError("Dimension must be positive")
+
+        if num_heads <= 0 or dimension % num_heads != 0:
+            raise ValueError("Invalid number of attention heads")
+
+        if hidden_size <= 0:
+            raise ValueError("Hidden size must be positive")
+
         if num_layers <= 0:
             raise ValueError("Number of layers must be positive")
 
-        if dimension <= 0 or dimension % num_heads != 0:
-            raise ValueError("Invalid model dimension")
+        if max_length <= 0:
+            raise ValueError("Maximum length must be positive")
+
+        if not 0 <= dropout_rate < 1:
+            raise ValueError("Invalid dropout rate")
 
         self.vocab_size = vocab_size
         self.dimension = dimension
         self.num_layers = num_layers
+        self.max_length = max_length
 
-        # Token embeddings
         self.source_embedding = Embedding(
             vocab_size, dimension
         )
@@ -42,12 +54,10 @@ class TransformerModel:
             vocab_size, dimension
         )
 
-        # Positional encoding
         self.position_encoding = PositionalEncoding(
             dimension, max_length
         )
 
-        # Encoder stack
         self.encoders = [
             EncoderLayer(
                 dimension,
@@ -58,7 +68,6 @@ class TransformerModel:
             for _ in range(num_layers)
         ]
 
-        # Decoder stack
         self.decoders = [
             DecoderLayer(
                 dimension,
@@ -69,12 +78,13 @@ class TransformerModel:
             for _ in range(num_layers)
         ]
 
-        # Output projection
         rng = np.random.default_rng()
+
+        scale = np.sqrt(1.0 / dimension)
 
         self.output_weights = rng.normal(
             0,
-            0.02,
+            scale,
             (dimension, vocab_size)
         )
 
@@ -83,6 +93,7 @@ class TransformerModel:
         self.training = True
 
     def train(self):
+
         self.training = True
 
         for layer in self.encoders:
@@ -92,6 +103,7 @@ class TransformerModel:
             layer.train()
 
     def eval(self):
+
         self.training = False
 
         for layer in self.encoders:
@@ -105,20 +117,38 @@ class TransformerModel:
         source_ids = np.asarray(source_ids)
         target_ids = np.asarray(target_ids)
 
-        if source_ids.ndim != 1 or target_ids.ndim != 1:
-            raise ValueError("Token IDs must be 1D arrays")
+        if source_ids.ndim != 1:
+            raise ValueError("Source IDs must be 1D")
 
-        if source_ids.size == 0 or target_ids.size == 0:
-            raise ValueError("Token sequences cannot be empty")
+        if target_ids.ndim != 1:
+            raise ValueError("Target IDs must be 1D")
 
-        if not np.issubdtype(source_ids.dtype, np.integer):
+        if source_ids.size == 0:
+            raise ValueError("Source cannot be empty")
+
+        if target_ids.size == 0:
+            raise ValueError("Target cannot be empty")
+
+        if not np.issubdtype(
+            source_ids.dtype, np.integer
+        ):
             raise ValueError("Source IDs must be integers")
 
-        if not np.issubdtype(target_ids.dtype, np.integer):
+        if not np.issubdtype(
+            target_ids.dtype, np.integer
+        ):
             raise ValueError("Target IDs must be integers")
 
+        if source_ids.size > self.max_length:
+            raise ValueError("Source sequence too long")
+
+        if target_ids.size > self.max_length:
+            raise ValueError("Target sequence too long")
+
         # Source embedding
-        source = self.source_embedding.forward(source_ids)
+        source = self.source_embedding.forward(
+            source_ids
+        )
 
         source = source * np.sqrt(self.dimension)
 
@@ -131,7 +161,9 @@ class TransformerModel:
             memory = encoder.forward(memory)
 
         # Target embedding
-        target = self.target_embedding.forward(target_ids)
+        target = self.target_embedding.forward(
+            target_ids
+        )
 
         target = target * np.sqrt(self.dimension)
 
@@ -141,11 +173,15 @@ class TransformerModel:
         output = target
 
         for decoder in self.decoders:
-            output = decoder.forward(output, memory)
+            output = decoder.forward(
+                output,
+                memory
+            )
 
-        # Vocabulary prediction scores
+        # Output projection
         logits = output @ self.output_weights
 
-        logits += self.output_bias
+        logits = logits + self.output_bias
 
         return logits
+
