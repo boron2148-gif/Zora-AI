@@ -3,35 +3,84 @@
 # Creator: Nayan Boro
 
 from ai.dataset import load_data
+from ai.config import AI_NAME, CREATOR, LANGUAGES
+
 
 class ZoraAI:
 
     def __init__(self):
-        self.name = "Zora AI"
-        self.creator = "Nayan Boro"
+
+        self.name = AI_NAME
+        self.creator = CREATOR
         self.data = load_data()
+
+        self.current_language = "English"
+
+    def set_language(self, language):
+
+        if language not in LANGUAGES:
+            raise ValueError("Language not supported")
+
+        self.current_language = language
 
     def reply(self, question):
 
-        question = question.lower().strip()
+        if not isinstance(question, str) or not question.strip():
+            return "Please enter a question."
 
+        question = question.strip().casefold()
+
+        # Exact question matching
         for item in self.data:
-            if item["question"].lower() in question:
+
+            if (
+                item["language"] == self.current_language
+                and item["question"].casefold() == question
+            ):
+                return item["answer"]
+
+        # Partial question matching
+        for item in self.data:
+
+            stored_question = item["question"].casefold()
+
+            if (
+                item["language"] == self.current_language
+                and stored_question in question
+            ):
                 return item["answer"]
 
         return "I am still learning. Please teach me!"
+
 
 if __name__ == "__main__":
 
     ai = ZoraAI()
 
-    print("Welcome to Zora AI!")
-    print("Created by Nayan Boro")
+    print("Welcome to", ai.name)
+    print("Created by", ai.creator)
 
     while True:
-        question = input("You: ")
 
-        if question.lower() == "exit":
+        print("\nLanguages: English, Hindi, Bodo")
+
+        language = input("Choose language: ").strip().title()
+
+        try:
+            ai.set_language(language)
+        except ValueError:
+            print("Unsupported language!")
+            continue
+
+        break
+
+    while True:
+
+        question = input("\nYou: ")
+
+        if question.strip().casefold() == "exit":
+            print("Goodbye!")
             break
 
         print("Zora:", ai.reply(question))
+        
