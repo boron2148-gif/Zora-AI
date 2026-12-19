@@ -23,11 +23,7 @@ jobs:
         run: |
           python -c "from ai.chat import ZoraAI; print('Chat engine OK')"
 
-      - name: Run dataset tests
+      - name: Run all dataset and AI tests
         run: |
-          python -m unittest discover -s tests -p "test_dataset.py" -v
-
-      - name: Run neural network tests
-        run: |
-          python -m unittest discover -s tests -p "test_neural_network.py" -v
+          python -m unittest discover -s tests -v
           
