@@ -1,0 +1,24 @@
+
+name: Zora AI Test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Test Zora AI
+        run: |
+          python -c "from ai.chat import ZoraAI; ai = ZoraAI(); print(ai.name); print('Zora AI test successful')"
