@@ -67,24 +67,37 @@ class DecoderLayer:
         if memory.shape[1] != x.shape[1]:
             raise ValueError("Encoder dimension mismatch")
 
-        self_output = self.self_attention.forward(x)
+        if not np.all(np.isfinite(x)):
+            raise ValueError("Decoder input must be finite")
+
+        if not np.all(np.isfinite(memory)):
+            raise ValueError("Encoder output must be finite")
+
+        # Causal self-attention
+        self_output = self.self_attention.forward(
+            x, causal=True
+        )
+
         self_output = self.dropout1.forward(self_output)
 
         x = self.residual.forward(x, self_output)
         x = self.norm1.forward(x)
 
+        # Encoder-decoder cross-attention
         cross_output = self.cross_attention.forward(
-            np.concatenate((x, memory), axis=0)
-        )[:x.shape[0]]
+            x, key_value=memory
+        )
 
         cross_output = self.dropout2.forward(cross_output)
 
         x = self.residual.forward(x, cross_output)
         x = self.norm2.forward(x)
 
+        # Feed-forward network
         ff_output = self.feed_forward.forward(x)
         ff_output = self.dropout3.forward(ff_output)
 
         x = self.residual.forward(x, ff_output)
 
         return self.norm3.forward(x)
+        
