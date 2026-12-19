@@ -4,34 +4,43 @@
 
 class Trainer:
 
-    def __init__(self, model, learning_rate=0.01):
+    def __init__(self, model):
         self.model = model
-        self.learning_rate = learning_rate
+        self.history = []
 
     def train_step(self, inputs, targets):
-        predictions = self.model.forward(inputs)
 
-        loss = 0.0
-
-        for prediction, target in zip(predictions, targets):
-            loss += (prediction - target) ** 2
-
-        loss /= len(targets)
+        # Neural network performs forward pass,
+        # backpropagation and weight updates.
+        loss = self.model.train(inputs, targets)
 
         return loss
 
     def train(self, dataset, epochs=10):
 
+        if epochs <= 0:
+            raise ValueError("Epochs must be greater than zero")
+
+        if not dataset:
+            raise ValueError("Training dataset is empty")
+
+        self.history = []
+
         for epoch in range(epochs):
+
             total_loss = 0.0
 
             for inputs, targets in dataset:
                 loss = self.train_step(inputs, targets)
                 total_loss += loss
 
+            average_loss = total_loss / len(dataset)
+            self.history.append(average_loss)
+
             print(
-                "Epoch:",
-                epoch + 1,
-                "Loss:",
-                total_loss / max(1, len(dataset))
+                f"Epoch: {epoch + 1}/{epochs} "
+                f"Loss: {average_loss:.6f}"
             )
+
+        return self.history
+        
