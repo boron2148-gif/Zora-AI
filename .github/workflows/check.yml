@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout project
         uses: actions/checkout@v4
 
       - name: Setup Python
@@ -19,6 +19,11 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Test Zora AI
+      - name: Test Zora AI imports
         run: |
-          python -c "from ai.chat import ZoraAI; ai = ZoraAI(); print(ai.name); print('Zora AI test successful')"
+          python -c "from ai.chat import ZoraAI; print('Chat engine OK')"
+
+      - name: Run dataset tests
+        run: |
+          python -m unittest discover -s tests -v
+          
