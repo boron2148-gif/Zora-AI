@@ -5,7 +5,13 @@
 AI_NAME = "Zora AI"
 CREATOR = "Nayan Boro"
 
-MODEL_VERSION = "0.1"
+MODEL_VERSION = "0.2"
+
+LANGUAGES = [
+    "English",
+    "Hindi",
+    "Bodo"
+]
 
 VOCAB_SIZE = 10000
 EMBEDDING_SIZE = 128
