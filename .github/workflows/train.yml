@@ -26,6 +26,23 @@ jobs:
           python -m pip install --upgrade pip
           pip install numpy
 
+      - name: Check project structure
+        run: |
+          echo "Current directory:"
+          pwd
+
+          echo "Root files:"
+          ls -la
+
+          echo "AI folder:"
+          ls -la ai || true
+
+          echo "Find training files:"
+          find . -maxdepth 4 -type f \( -name "train.py" -o -name "__init__.py" \)
+
+          echo "Check Python package:"
+          python -c "import sys; print(sys.path); import ai; print(ai.__file__)"
+
       - name: Run tests
         run: |
           python -m unittest discover -s tests -v
@@ -40,3 +57,4 @@ jobs:
           name: zora-ai-trained-model
           path: checkpoints/
           if-no-files-found: error
+          
