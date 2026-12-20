@@ -51,6 +51,8 @@ class TransformerModel:
         self.num_layers = num_layers
         self.max_length = max_length
 
+        self.scale = np.sqrt(dimension)
+
         self.source_embedding = Embedding(
             vocab_size, dimension
         )
@@ -93,28 +95,29 @@ class TransformerModel:
 
         self.training = True
         self._last_decoder_output = None
+        self._forward_cache = None
+
+        self.gradients = {}
 
     def train(self):
+
         self.training = True
 
         for layer in self.encoder_layers:
-            if hasattr(layer, "train"):
-                layer.train()
+            layer.train()
 
         for layer in self.decoder_layers:
-            if hasattr(layer, "train"):
-                layer.train()
+            layer.train()
 
     def eval(self):
+
         self.training = False
 
         for layer in self.encoder_layers:
-            if hasattr(layer, "eval"):
-                layer.eval()
+            layer.eval()
 
         for layer in self.decoder_layers:
-            if hasattr(layer, "eval"):
-                layer.eval()
+            layer.eval()
 
     def forward(self, source_ids, target_ids):
 
@@ -149,24 +152,29 @@ class TransformerModel:
         ):
             raise ValueError("Invalid target token ID")
 
-        scale = np.sqrt(self.dimension)
-
+        # Encoder embedding
         memory = self.source_embedding.forward(source_ids)
-        memory = memory * scale
+        memory = memory * self.scale
+
         memory = self.position_encoding.forward(memory)
 
+        # Encoder
         for layer in self.encoder_layers:
             memory = layer.forward(memory)
 
+        # Decoder embedding
         output = self.target_embedding.forward(target_ids)
-        output = output * scale
+        output = output * self.scale
+
         output = self.position_encoding.forward(output)
 
+        # Decoder
         for layer in self.decoder_layers:
             output = layer.forward(output, memory)
 
         self._last_decoder_output = output.copy()
 
+        # Output projection
         logits = (
             output @ self.output_weights
             + self.output_bias
@@ -177,5 +185,153 @@ class TransformerModel:
                 "Non-finite model output"
             )
 
+        self._forward_cache = {
+            "source_shape": source_ids.shape,
+            "target_shape": target_ids.shape,
+            "memory_shape": memory.shape,
+            "output_shape": output.shape
+        }
+
         return logits
+
+    def backward(self, output_gradient):
+
+        if self._forward_cache is None:
+            raise RuntimeError(
+                "Forward must run before backward"
+            )
+
+        grad = np.asarray(output_gradient, dtype=float)
+
+        expected_shape = (
+            self._forward_cache["output_shape"][0],
+            self.vocab_size
+        )
+
+        if grad.shape != expected_shape:
+            raise ValueError(
+                "Output gradient shape mismatch"
+            )
+
+        if not np.all(np.isfinite(grad)):
+            raise ValueError(
+                "Output gradient must be finite"
+            )
+
+        # 1. Output projection gradients
+        decoder_output = self._last_decoder_output
+
+        output_weights_gradient = (
+            decoder_output.T @ grad
+        )
+
+        output_bias_gradient = np.sum(
+            grad,
+            axis=0
+        )
+
+        # 2. Gradient through output projection
+        decoder_gradient = (
+            grad @ self.output_weights.T
+        )
+
+        # 3. Decoder backward
+        memory_gradient = np.zeros(
+            self._forward_cache["memory_shape"],
+            dtype=float
+        )
+
+        decoder_layer_gradients = []
+
+        for layer in reversed(self.decoder_layers):
+
+            decoder_gradient, layer_memory_gradient = (
+                layer.backward(decoder_gradient)
+            )
+
+            memory_gradient += layer_memory_gradient
+
+            decoder_layer_gradients.insert(
+                0,
+                layer.gradients
+            )
+
+        # 4. Target embedding backward
+        target_embedding_gradient = (
+            decoder_gradient * self.scale
+        )
+
+        self.target_embedding.backward(
+            target_embedding_gradient
+        )
+
+        # 5. Encoder backward
+        encoder_layer_gradients = []
+
+        for layer in reversed(self.encoder_layers):
+
+            memory_gradient = layer.backward(
+                memory_gradient
+            )
+
+            encoder_layer_gradients.insert(
+                0,
+                layer.gradients
+            )
+
+        # 6. Source embedding backward
+        source_embedding_gradient = (
+            memory_gradient * self.scale
+        )
+
+        self.source_embedding.backward(
+            source_embedding_gradient
+        )
+
+        # 7. Collect all gradients
+        self.gradients = {
+            "output_weights": output_weights_gradient.copy(),
+
+            "output_bias": output_bias_gradient.copy(),
+
+            "source_embedding": {
+                key: value.copy()
+                for key, value in
+                self.source_embedding.gradients.items()
+            },
+
+            "target_embedding": {
+                key: value.copy()
+                for key, value in
+                self.target_embedding.gradients.items()
+            },
+
+            "encoder_layers": encoder_layer_gradients,
+
+            "decoder_layers": decoder_layer_gradients
+        }
+
+        # 8. Validate gradients
+        def check_finite(value):
+
+            if isinstance(value, dict):
+                return all(
+                    check_finite(v)
+                    for v in value.values()
+                )
+
+            if isinstance(value, list):
+                return all(
+                    check_finite(v)
+                    for v in value
+                )
+
+            return np.all(np.isfinite(value))
+
+        if not check_finite(self.gradients):
+            raise FloatingPointError(
+                "Non-finite gradients detected"
+            )
+
+        return self.gradients
         
