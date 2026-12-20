@@ -62,3 +62,6 @@ class PersistentMemory:
     def clear(self):
         self.history.clear()
         self.save()
+    
+    def __len__(self):
+        return len(self.history)
