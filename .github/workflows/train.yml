@@ -31,23 +31,27 @@ jobs:
           echo "Current directory:"
           pwd
 
-          echo "Root files:"
-          ls -la
+          echo "Repository files:"
+          find "$GITHUB_WORKSPACE" -maxdepth 4 -type f | sort
 
-          echo "AI folder:"
-          ls -la ai || true
+          echo "Checking ai/train.py:"
+          test -f "$GITHUB_WORKSPACE/ai/train.py"
 
-          echo "Find training files:"
-          find . -maxdepth 4 -type f \( -name "train.py" -o -name "__init__.py" \)
+          echo "Checking ai/__init__.py:"
+          test -f "$GITHUB_WORKSPACE/ai/__init__.py"
 
-          echo "Check Python package:"
-          python -c "import sys; print(sys.path); import ai; print(ai.__file__)"
+          cd "$GITHUB_WORKSPACE"
+          python -c "import ai.train; print('AI training module found')"
 
       - name: Run tests
+        working-directory: ${{ github.workspace }}
         run: |
           python -m unittest discover -s tests -v
 
       - name: Train Zora AI
+        working-directory: ${{ github.workspace }}
+        env:
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           python -m ai.train
 
