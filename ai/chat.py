@@ -33,12 +33,14 @@ class ZoraAI:
             learning_path = BASE_DIR / "data" / "learned_data.json"
 
         self.memory = PersistentMemory(file_path=memory_path)
+
         self.context_manager = ContextManager(
             self.memory,
             max_context_turns=5
         )
 
         self.learning = LearningSystem(file_path=learning_path)
+
         self.knowledge_manager = KnowledgeManager(
             learning=self.learning
         )
@@ -50,15 +52,17 @@ class ZoraAI:
     def set_language(self, language):
         if language not in LANGUAGES:
             raise ValueError("Language not supported")
+
         self.current_language = language
 
     def set_generator(self, generator):
         if not callable(getattr(generator, "generate", None)):
             raise TypeError("Generator must provide generate()")
+
         self.generator = generator
 
     def learn(self, question, answer):
-        return self.learning.learn(question, answer)
+        return self.knowledge_manager.update(question, answer)
 
     def get_prompt_context(self, question):
         return self.context_manager.add_current_message(question)
@@ -66,41 +70,64 @@ class ZoraAI:
     def detect_intent(self, question):
         return self.intent_detector.detect(question)
 
+    def _get_dataset_answer(self, question):
+        normalized = question.casefold()
+
+        # Exact match has highest priority
+        for item in self.data:
+            if (
+                item["language"] == self.current_language
+                and item["question"].casefold() == normalized
+            ):
+                return item["answer"]
+
+        # Rank candidate questions
+        candidates = [
+            item for item in self.data
+            if item["language"] == self.current_language
+        ]
+
+        if not candidates:
+            return None
+
+        candidate_questions = [
+            item["question"] for item in candidates
+        ]
+
+        ranked = self.response_ranker.rank(
+            question,
+            candidate_questions
+        )
+
+        if not ranked or ranked[0]["score"] <= 0:
+            return None
+
+        best_question = ranked[0]["response"]
+
+        for item in candidates:
+            if item["question"] == best_question:
+                return item["answer"]
+
+        return None
+
     def reply(self, question):
         if not isinstance(question, str) or not question.strip():
             return "Please enter a question."
 
         original_question = question.strip()
-        normalized_question = original_question.casefold()
-        answer = None
 
-        intent = self.detect_intent(original_question)
+        self.detect_intent(original_question)
 
-        # Dataset matching
-        for item in self.data:
-            if (
-                item["language"] == self.current_language
-                and item["question"].casefold() == normalized_question
-            ):
-                answer = item["answer"]
-                break
+        # 1. Dataset matching with ranking
+        answer = self._get_dataset_answer(original_question)
 
-        # Partial dataset matching
+        # 2. Learned knowledge search
         if answer is None:
-            for item in self.data:
-                stored = item["question"].casefold()
-                if (
-                    item["language"] == self.current_language
-                    and stored in normalized_question
-                ):
-                    answer = item["answer"]
-                    break
+            answer = self.knowledge_manager.search(
+                original_question
+            )
 
-        # Learned knowledge
-        if answer is None:
-            answer = self.learning.get_answer(original_question)
-
-        # Transformer
+        # 3. Transformer generation
         if answer is None and self.generator is not None:
             prompt = self.get_prompt_context(original_question)
 
@@ -113,11 +140,12 @@ class ZoraAI:
             except Exception:
                 answer = None
 
-        # Safe fallback
+        # 4. Safe fallback
         if answer is None:
             answer = "I am still learning. Please teach me!"
 
         self.memory.add_turn(original_question, answer)
+
         return answer
 
     def get_memory(self):
@@ -182,6 +210,7 @@ def main():
                 print("Zora: Learned successfully!")
             except (ValueError, TypeError) as error:
                 print("Zora:", error)
+
             continue
 
         print("Intent:", ai.detect_intent(question))
