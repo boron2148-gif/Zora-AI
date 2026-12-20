@@ -15,7 +15,8 @@ class TestTokenizer(unittest.TestCase):
             "Namaste Zora",
             "Ang mwsayw",
             "नमस्ते ज़ोरा",
-            "Jwbwr mwjang"
+            "Jwbwr mwjang",
+            "Hello, Zora!"
         ])
 
     def test_encode_decode(self):
@@ -64,7 +65,6 @@ class TestTokenizer(unittest.TestCase):
 
     def test_unicode_normalization(self):
         normalized = self.tokenizer.normalize("ＨＥＬＬＯ")
-
         self.assertEqual(normalized, "hello")
 
     def test_unknown_word(self):
@@ -102,7 +102,6 @@ class TestTokenizer(unittest.TestCase):
 
     def test_decode_ignores_special_tokens(self):
         tokens = [2, 4, 3]
-
         decoded = self.tokenizer.decode(tokens)
 
         self.assertNotIn("<bos>", decoded)
