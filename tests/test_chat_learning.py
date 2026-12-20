@@ -12,16 +12,30 @@ class TestChatLearning(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
 
+        self.memory_path = (
+            Path(self.temp_dir.name) / "memory.json"
+        )
+
+        self.learning_path = (
+            Path(self.temp_dir.name) / "learned.json"
+        )
+
         self.ai = ZoraAI(
-            memory_path=Path(self.temp_dir.name) / "memory.json",
-            learning_path=Path(self.temp_dir.name) / "learned.json"
+            memory_path=self.memory_path,
+            learning_path=self.learning_path
         )
 
     def tearDown(self):
         self.temp_dir.cleanup()
 
     def test_learn_and_reply(self):
-        self.ai.learn("What is Zora?", "Zora is an AI project.")
+        # Isolate learned knowledge from dataset answers
+        self.ai.data = []
+
+        self.ai.learn(
+            "What is Zora?",
+            "Zora is an AI project."
+        )
 
         self.assertEqual(
             self.ai.reply("What is Zora?"),
@@ -29,12 +43,23 @@ class TestChatLearning(unittest.TestCase):
         )
 
     def test_learned_answer_survives_restart(self):
-        self.ai.learn("Who created Zora?", "Nayan Boro")
+        self.ai.data = []
 
-        new_ai = ZoraAI(
-            memory_path=Path(self.temp_dir.name) / "memory2.json",
-            learning_path=Path(self.temp_dir.name) / "learned.json"
+        self.ai.learn(
+            "Who created Zora?",
+            "Nayan Boro"
         )
+
+        # Create a new AI instance using the same learning file
+        new_ai = ZoraAI(
+            memory_path=(
+                Path(self.temp_dir.name) / "memory2.json"
+            ),
+            learning_path=self.learning_path
+        )
+
+        # Prevent dataset answers from overriding learned answers
+        new_ai.data = []
 
         self.assertEqual(
             new_ai.reply("Who created Zora?"),
@@ -42,7 +67,10 @@ class TestChatLearning(unittest.TestCase):
         )
 
     def test_dataset_has_priority(self):
-        self.ai.learn("Hello", "Learned hello")
+        self.ai.learn(
+            "Hello",
+            "Learned hello"
+        )
 
         self.assertEqual(
             self.ai.reply("Hello"),
@@ -50,6 +78,8 @@ class TestChatLearning(unittest.TestCase):
         )
 
     def test_transformer_used_when_not_learned(self):
+        self.ai.data = []
+
         generator = Mock()
         generator.generate.return_value = "Generated answer"
 
@@ -60,11 +90,19 @@ class TestChatLearning(unittest.TestCase):
             "Generated answer"
         )
 
+        generator.generate.assert_called_once()
+
     def test_learned_answer_used_before_transformer(self):
+        self.ai.data = []
+
         generator = Mock()
         generator.generate.return_value = "Generated answer"
 
-        self.ai.learn("My question", "My learned answer")
+        self.ai.learn(
+            "My question",
+            "My learned answer"
+        )
+
         self.ai.set_generator(generator)
 
         self.assertEqual(
@@ -77,3 +115,4 @@ class TestChatLearning(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    
