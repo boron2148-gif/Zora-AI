@@ -3,8 +3,8 @@
 # Creator: Nayan Boro
 
 from ai.dataset import load_data
-from ai.config import AI_NAME, CREATOR, LANGUAGES
-from ai.memory import ConversationMemory
+from ai.config import AI_NAME, CREATOR, LANGUAGES, BASE_DIR
+from ai.persistent_memory import PersistentMemory
 from ai.context_manager import ContextManager
 from ai.generate import TextGenerator
 
@@ -17,7 +17,9 @@ class ZoraAI:
         self.data = load_data()
         self.current_language = "English"
 
-        self.memory = ConversationMemory(max_turns=10)
+        memory_path = BASE_DIR / "data" / "chat_memory.json"
+        self.memory = PersistentMemory(file_path=memory_path)
+
         self.context_manager = ContextManager(
             self.memory,
             max_context_turns=5
@@ -32,15 +34,13 @@ class ZoraAI:
         self.current_language = language
 
     def set_generator(self, generator):
-        if not hasattr(generator, "generate"):
+        if not callable(getattr(generator, "generate", None)):
             raise TypeError("Generator must provide generate()")
 
         self.generator = generator
 
     def get_prompt_context(self, question):
-        return self.context_manager.add_current_message(
-            question
-        )
+        return self.context_manager.add_current_message(question)
 
     def reply(self, question):
 
@@ -52,7 +52,7 @@ class ZoraAI:
 
         answer = None
 
-        # 1. Exact dataset matching
+        # Exact dataset matching
         for item in self.data:
             if (
                 item["language"] == self.current_language
@@ -61,7 +61,7 @@ class ZoraAI:
                 answer = item["answer"]
                 break
 
-        # 2. Partial dataset matching
+        # Partial dataset matching
         if answer is None:
             for item in self.data:
                 stored_question = item["question"].casefold()
@@ -73,27 +73,23 @@ class ZoraAI:
                     answer = item["answer"]
                     break
 
-        # 3. Context-aware Transformer generation
+        # Context-aware Transformer generation
         if answer is None and self.generator is not None:
             prompt = self.get_prompt_context(original_question)
 
             try:
-                generated_answer = self.generator.generate(prompt)
+                generated = self.generator.generate(prompt)
 
-                if (
-                    isinstance(generated_answer, str)
-                    and generated_answer.strip()
-                ):
-                    answer = generated_answer.strip()
+                if isinstance(generated, str) and generated.strip():
+                    answer = generated.strip()
 
-            except (RuntimeError, ValueError, FloatingPointError):
+            except Exception:
                 answer = None
 
-        # 4. Safe fallback
+        # Fallback response
         if answer is None:
             answer = "I am still learning. Please teach me!"
 
-        # 5. Save conversation
         self.memory.add_turn(original_question, answer)
 
         return answer
@@ -104,11 +100,11 @@ class ZoraAI:
     def get_context(self):
         return self.context_manager.build_context()
 
-    def get_context_size(self):
-        return self.context_manager.get_context_size()
-
     def clear_memory(self):
         self.context_manager.clear_context()
+
+    def get_context_size(self):
+        return self.context_manager.get_context_size()
 
 
 def main():
@@ -119,7 +115,7 @@ def main():
         generator = TextGenerator().load()
         print("Transformer model loaded!")
 
-    except (FileNotFoundError, ValueError, RuntimeError) as error:
+    except Exception as error:
         print("Transformer unavailable:", error)
         print("Using dataset chat mode.")
 
@@ -130,24 +126,28 @@ def main():
 
     while True:
         print("\nLanguages: English, Hindi, Bodo")
-        language = input("Choose language: ").strip().title()
 
         try:
-            ai.set_language(language)
+            ai.set_language(input("Choose language: ").strip().title())
             break
         except ValueError:
             print("Unsupported language!")
 
     while True:
         question = input("\nYou: ")
+        command = question.strip().casefold()
 
-        if question.strip().casefold() == "exit":
+        if command == "exit":
             print("Goodbye!")
             break
 
-        if question.strip().casefold() == "clear":
+        if command == "clear":
             ai.clear_memory()
             print("Zora: Conversation memory cleared.")
+            continue
+
+        if command == "history":
+            print(ai.get_context() or "No conversation history.")
             continue
 
         print("Zora:", ai.reply(question))
