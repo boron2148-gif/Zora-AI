@@ -11,13 +11,15 @@ from ai.generate import TextGenerator
 
 class ZoraAI:
 
-    def __init__(self, generator=None):
+    def __init__(self, generator=None, memory_path=None):
         self.name = AI_NAME
         self.creator = CREATOR
         self.data = load_data()
         self.current_language = "English"
 
-        memory_path = BASE_DIR / "data" / "chat_memory.json"
+        if memory_path is None:
+            memory_path = BASE_DIR / "data" / "chat_memory.json"
+
         self.memory = PersistentMemory(file_path=memory_path)
 
         self.context_manager = ContextManager(
@@ -43,13 +45,11 @@ class ZoraAI:
         return self.context_manager.add_current_message(question)
 
     def reply(self, question):
-
         if not isinstance(question, str) or not question.strip():
             return "Please enter a question."
 
         original_question = question.strip()
         normalized_question = original_question.casefold()
-
         answer = None
 
         # Exact dataset matching
@@ -86,12 +86,11 @@ class ZoraAI:
             except Exception:
                 answer = None
 
-        # Fallback response
+        # Fallback
         if answer is None:
             answer = "I am still learning. Please teach me!"
 
         self.memory.add_turn(original_question, answer)
-
         return answer
 
     def get_memory(self):
@@ -108,16 +107,13 @@ class ZoraAI:
 
 
 def main():
-
     generator = None
 
     try:
         generator = TextGenerator().load()
         print("Transformer model loaded!")
-
     except Exception as error:
         print("Transformer unavailable:", error)
-        print("Using dataset chat mode.")
 
     ai = ZoraAI(generator=generator)
 
@@ -125,10 +121,10 @@ def main():
     print("Created by", ai.creator)
 
     while True:
-        print("\nLanguages: English, Hindi, Bodo")
+        language = input("Choose language (English/Hindi/Bodo): ").strip().title()
 
         try:
-            ai.set_language(input("Choose language: ").strip().title())
+            ai.set_language(language)
             break
         except ValueError:
             print("Unsupported language!")
@@ -143,7 +139,7 @@ def main():
 
         if command == "clear":
             ai.clear_memory()
-            print("Zora: Conversation memory cleared.")
+            print("Zora: Memory cleared.")
             continue
 
         if command == "history":
