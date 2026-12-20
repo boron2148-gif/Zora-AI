@@ -1,0 +1,120 @@
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from ai.learning import LearningSystem
+from ai.knowledge_manager import KnowledgeManager
+
+
+class TestKnowledgeManager(unittest.TestCase):
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.base_path = Path(self.temp_dir.name)
+
+        learning = LearningSystem(
+            file_path=self.base_path / "learned.json"
+        )
+
+        self.manager = KnowledgeManager(
+            learning=learning,
+            file_path=self.base_path / "export.json"
+        )
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_update_and_search(self):
+        self.manager.update("What is AI?", "Artificial Intelligence")
+
+        self.assertEqual(
+            self.manager.search("What is AI?"),
+            "Artificial Intelligence"
+        )
+
+    def test_delete(self):
+        self.manager.update("Hello", "Hi")
+
+        self.assertTrue(self.manager.delete("Hello"))
+        self.assertIsNone(self.manager.search("Hello"))
+
+    def test_get_all(self):
+        self.manager.update("Hello", "Hi")
+
+        self.assertEqual(
+            self.manager.get_all(),
+            {"hello": "Hi"}
+        )
+
+    def test_statistics(self):
+        self.manager.update("Hello", "Hi")
+        self.manager.update("Bye", "Goodbye")
+
+        stats = self.manager.get_statistics()
+
+        self.assertEqual(stats["total_entries"], 2)
+
+    def test_export_data(self):
+        self.manager.update("Hello", "Hi")
+
+        export_path = self.base_path / "export.json"
+
+        self.assertTrue(self.manager.export_data(export_path))
+
+        with export_path.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        self.assertEqual(data, {"hello": "Hi"})
+
+    def test_import_data(self):
+        import_path = self.base_path / "import.json"
+
+        import_path.write_text(
+            json.dumps({"hello": "Hi"}),
+            encoding="utf-8"
+        )
+
+        count = self.manager.import_data(import_path)
+
+        self.assertEqual(count, 1)
+        self.assertEqual(self.manager.search("hello"), "Hi")
+
+    def test_import_overwrite(self):
+        self.manager.update("Old question", "Old answer")
+
+        import_path = self.base_path / "import.json"
+        import_path.write_text(
+            json.dumps({"New question": "New answer"}),
+            encoding="utf-8"
+        )
+
+        self.manager.import_data(import_path, overwrite=True)
+
+        self.assertIsNone(self.manager.search("Old question"))
+        self.assertEqual(
+            self.manager.search("New question"),
+            "New answer"
+        )
+
+    def test_invalid_import_data(self):
+        import_path = self.base_path / "invalid.json"
+        import_path.write_text(
+            json.dumps(["invalid"]),
+            encoding="utf-8"
+        )
+
+        with self.assertRaises(ValueError):
+            self.manager.import_data(import_path)
+
+    def test_invalid_overwrite_type(self):
+        import_path = self.base_path / "import.json"
+        import_path.write_text("{}", encoding="utf-8")
+
+        with self.assertRaises(TypeError):
+            self.manager.import_data(import_path, overwrite="yes")
+
+
+if __name__ == "__main__":
+    unittest.main()
