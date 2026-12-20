@@ -1,3 +1,4 @@
+
 import os
 import tempfile
 import unittest
@@ -12,7 +13,9 @@ class TestTokenizer(unittest.TestCase):
         self.tokenizer.build_vocabulary([
             "Hello Zora AI",
             "Namaste Zora",
-            "Ang mwsayw"
+            "Ang mwsayw",
+            "नमस्ते ज़ोरा",
+            "Jwbwr mwjang"
         ])
 
     def test_encode_decode(self):
@@ -23,6 +26,46 @@ class TestTokenizer(unittest.TestCase):
             self.tokenizer.decode(tokens),
             text.lower()
         )
+
+    def test_punctuation_handling(self):
+        text = "Hello, Zora!"
+        tokens = self.tokenizer.encode(text)
+
+        self.assertEqual(
+            self.tokenizer.decode(tokens),
+            "hello, zora!"
+        )
+
+    def test_punctuation_tokenization(self):
+        tokens = self.tokenizer.tokenize("Hello, world!")
+
+        self.assertEqual(
+            tokens,
+            ["hello", ",", "world", "!"]
+        )
+
+    def test_hindi_unicode(self):
+        text = "नमस्ते ज़ोरा"
+        tokens = self.tokenizer.encode(text)
+
+        self.assertEqual(
+            self.tokenizer.decode(tokens),
+            text
+        )
+
+    def test_bodo_text(self):
+        text = "Jwbwr mwjang"
+        tokens = self.tokenizer.encode(text)
+
+        self.assertEqual(
+            self.tokenizer.decode(tokens),
+            text.lower()
+        )
+
+    def test_unicode_normalization(self):
+        normalized = self.tokenizer.normalize("ＨＥＬＬＯ")
+
+        self.assertEqual(normalized, "hello")
 
     def test_unknown_word(self):
         tokens = self.tokenizer.encode("unknownword")
@@ -69,6 +112,17 @@ class TestTokenizer(unittest.TestCase):
         self.assertEqual(self.tokenizer.encode(""), [])
         self.assertEqual(self.tokenizer.decode([]), "")
 
+    def test_invalid_vocabulary(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "bad.json")
+
+            with open(path, "w", encoding="utf-8") as file:
+                file.write('{"hello": 0}')
+
+            with self.assertRaises(ValueError):
+                Tokenizer().load(path)
+
 
 if __name__ == "__main__":
     unittest.main()
+    
