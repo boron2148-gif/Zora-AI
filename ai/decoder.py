@@ -40,6 +40,9 @@ class DecoderLayer:
         self.dropout2 = Dropout(dropout_rate)
         self.dropout3 = Dropout(dropout_rate)
 
+        self.cache = None
+        self.gradients = {}
+
     def train(self):
         self.dropout1.train()
         self.dropout2.train()
@@ -73,31 +76,165 @@ class DecoderLayer:
         if not np.all(np.isfinite(memory)):
             raise ValueError("Encoder output must be finite")
 
-        # Causal self-attention
+        # 1. Causal self-attention
         self_output = self.self_attention.forward(
             x, causal=True
         )
 
         self_output = self.dropout1.forward(self_output)
 
-        x = self.residual.forward(x, self_output)
-        x = self.norm1.forward(x)
+        residual1 = self.residual.forward(
+            x, self_output
+        )
 
-        # Encoder-decoder cross-attention
+        normalized1 = self.norm1.forward(residual1)
+
+        # 2. Cross-attention
         cross_output = self.cross_attention.forward(
-            x, key_value=memory
+            normalized1,
+            key_value=memory
         )
 
         cross_output = self.dropout2.forward(cross_output)
 
-        x = self.residual.forward(x, cross_output)
-        x = self.norm2.forward(x)
+        residual2 = self.residual.forward(
+            normalized1, cross_output
+        )
 
-        # Feed-forward network
-        ff_output = self.feed_forward.forward(x)
+        normalized2 = self.norm2.forward(residual2)
+
+        # 3. Feed-forward
+        ff_output = self.feed_forward.forward(
+            normalized2
+        )
+
         ff_output = self.dropout3.forward(ff_output)
 
-        x = self.residual.forward(x, ff_output)
+        residual3 = self.residual.forward(
+            normalized2, ff_output
+        )
 
-        return self.norm3.forward(x)
+        output = self.norm3.forward(residual3)
+
+        self.cache = {
+            "input_shape": x.shape,
+            "memory_shape": memory.shape
+        }
+
+        return output
+
+    def backward(self, output_gradient):
+
+        if self.cache is None:
+            raise RuntimeError(
+                "Forward must be called before backward"
+            )
+
+        grad = np.asarray(output_gradient, dtype=float)
+
+        if grad.shape != self.cache["input_shape"]:
+            raise ValueError(
+                "Output gradient shape mismatch"
+            )
+
+        if not np.all(np.isfinite(grad)):
+            raise ValueError(
+                "Output gradient must be finite"
+            )
+
+        # 1. Backward through final normalization
+        grad = self.norm3.backward(grad)
+
+        # 2. Backward through third residual
+        residual_grad, ff_grad = self.residual.backward(grad)
+
+        # 3. Feed-forward backward
+        ff_grad = self.dropout3.backward(ff_grad)
+
+        ff_input_grad = self.feed_forward.backward(
+            ff_grad
+        )
+
+        grad = residual_grad + ff_input_grad
+
+        # 4. Backward through second normalization
+        grad = self.norm2.backward(grad)
+
+        # 5. Backward through cross-attention residual
+        residual_grad, cross_grad = self.residual.backward(
+            grad
+        )
+
+        cross_grad = self.dropout2.backward(cross_grad)
+
+        cross_input_grad, memory_gradient = (
+            self.cross_attention.backward(cross_grad)
+        )
+
+        grad = residual_grad + cross_input_grad
+
+        # 6. Backward through first normalization
+        grad = self.norm1.backward(grad)
+
+        # 7. Backward through self-attention residual
+        residual_grad, self_grad = self.residual.backward(
+            grad
+        )
+
+        self_grad = self.dropout1.backward(self_grad)
+
+        self_input_grad = self.self_attention.backward(
+            self_grad
+        )
+
+        # 8. Final input gradient
+        input_gradient = residual_grad + self_input_grad
+
+        if input_gradient.shape != self.cache["input_shape"]:
+            raise ValueError("Input gradient shape mismatch")
+
+        if memory_gradient.shape != self.cache["memory_shape"]:
+            raise ValueError("Memory gradient shape mismatch")
+
+        if not np.all(np.isfinite(input_gradient)):
+            raise ValueError("Invalid input gradients")
+
+        if not np.all(np.isfinite(memory_gradient)):
+            raise ValueError("Invalid memory gradients")
+
+        # 9. Collect parameter gradients
+        self.gradients = {
+            "self_attention": {
+                key: value.copy()
+                for key, value in
+                self.self_attention.gradients.items()
+            },
+            "cross_attention": {
+                key: value.copy()
+                for key, value in
+                self.cross_attention.gradients.items()
+            },
+            "feed_forward": {
+                key: value.copy()
+                for key, value in
+                self.feed_forward.gradients.items()
+            },
+            "norm1": {
+                key: value.copy()
+                for key, value in
+                self.norm1.gradients.items()
+            },
+            "norm2": {
+                key: value.copy()
+                for key, value in
+                self.norm2.gradients.items()
+            },
+            "norm3": {
+                key: value.copy()
+                for key, value in
+                self.norm3.gradients.items()
+            }
+        }
+
+        return input_gradient, memory_gradient
         
