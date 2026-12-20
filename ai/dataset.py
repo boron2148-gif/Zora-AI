@@ -7,6 +7,7 @@ from pathlib import Path
 
 from ai.tokenizer import Tokenizer
 
+
 DATA_FILE = (
     Path(__file__).resolve().parent.parent
     / "data"
@@ -17,7 +18,9 @@ DATA_FILE = (
 def load_data():
 
     if not DATA_FILE.exists():
-        raise FileNotFoundError("Training dataset not found!")
+        raise FileNotFoundError(
+            "Training dataset not found!"
+        )
 
     dataset = []
 
@@ -52,10 +55,16 @@ def load_data():
                     f"Invalid dataset line: {line_number}"
                 )
 
+    if not dataset:
+        raise ValueError("Training dataset is empty")
+
     return dataset
 
 
 def prepare_tokenizer(dataset):
+
+    if not dataset:
+        raise ValueError("Dataset cannot be empty")
 
     tokenizer = Tokenizer()
 
@@ -85,14 +94,54 @@ def prepare_text_data(dataset, tokenizer):
     return encoded_data
 
 
+def prepare_training_dataset(dataset, tokenizer):
+
+    if not dataset:
+        raise ValueError("Dataset cannot be empty")
+
+    bos_id = tokenizer.vocabulary[tokenizer.BOS]
+    eos_id = tokenizer.vocabulary[tokenizer.EOS]
+
+    training_data = []
+
+    for item in dataset:
+
+        source_ids = tokenizer.encode(
+            item["question"],
+            add_special_tokens=True
+        )
+
+        answer_ids = tokenizer.encode(
+            item["answer"]
+        )
+
+        decoder_input_ids = [bos_id] + answer_ids
+        targets = answer_ids + [eos_id]
+
+        training_data.append((
+            source_ids,
+            decoder_input_ids,
+            targets
+        ))
+
+    return training_data
+
+
 if __name__ == "__main__":
 
     data = load_data()
     tokenizer = prepare_tokenizer(data)
+
     encoded = prepare_text_data(data, tokenizer)
+
+    training_data = prepare_training_dataset(
+        data,
+        tokenizer
+    )
 
     print("Zora AI Dataset Loaded!")
     print("Total examples:", len(data))
     print("Vocabulary size:", len(tokenizer.vocabulary))
     print("Encoded examples:", len(encoded))
+    print("Training examples:", len(training_data))
     
