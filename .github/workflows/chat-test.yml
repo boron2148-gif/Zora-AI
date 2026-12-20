@@ -1,14 +1,21 @@
 
-name: Zora AI Chat Test
+name: Zora AI Chat Tests
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "ai/**"
+      - "tests/**"
+      - ".github/workflows/chat-test.yml"
 
 permissions:
   contents: read
 
 jobs:
-  chat-test:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -26,7 +33,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install numpy
 
-      - name: Run conversation tests
+      - name: Run all tests
         run: |
-          python -m unittest discover -s tests -p "test_chat_conversation.py" -v
+          python -m unittest discover -s tests -v
           
