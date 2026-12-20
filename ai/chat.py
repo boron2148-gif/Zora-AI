@@ -5,6 +5,7 @@
 from ai.dataset import load_data
 from ai.config import AI_NAME, CREATOR, LANGUAGES, BASE_DIR
 from ai.persistent_memory import PersistentMemory
+from ai.context_manager import ContextManager
 
 
 class ZoraAI:
@@ -16,10 +17,14 @@ class ZoraAI:
         self.current_language = "English"
 
         memory_path = BASE_DIR / "data" / "chat_memory.json"
+
         self.memory = PersistentMemory(file_path=memory_path)
+        self.context_manager = ContextManager(
+            self.memory,
+            max_context_turns=5
+        )
 
     def set_language(self, language):
-
         if language not in LANGUAGES:
             raise ValueError("Language not supported")
 
@@ -60,7 +65,7 @@ class ZoraAI:
         if answer is None:
             answer = "I am still learning. Please teach me!"
 
-        # Save conversation permanently
+        # Save conversation
         self.memory.add_turn(original_question, answer)
 
         return answer
@@ -69,16 +74,16 @@ class ZoraAI:
         return self.memory.get_history()
 
     def get_context(self):
-        lines = []
+        return self.context_manager.build_context()
 
-        for turn in self.memory.get_history():
-            lines.append("User: " + turn["user"])
-            lines.append("Zora: " + turn["assistant"])
-
-        return "\n".join(lines)
+    def get_prompt_context(self, question):
+        return self.context_manager.add_current_message(question)
 
     def clear_memory(self):
-        self.memory.clear()
+        self.context_manager.clear_context()
+
+    def get_context_size(self):
+        return self.context_manager.get_context_size()
 
 
 if __name__ == "__main__":
@@ -116,4 +121,3 @@ if __name__ == "__main__":
             continue
 
         print("Zora:", ai.reply(question))
-        
