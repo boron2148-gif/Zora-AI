@@ -35,11 +35,10 @@ class TestZoraAIIntegration(unittest.TestCase):
         self.learning.get_answer.return_value = None
 
         self.knowledge = Mock()
-        self.knowledge.search.side_effect = (
-            self.learning.get_answer
-        )
+        self.knowledge.search.return_value = None
 
         self.ranker = Mock()
+        self.ranker.rank.return_value = []
 
         self.intent = Mock()
         self.intent.detect.return_value = "greeting"
@@ -122,6 +121,11 @@ class TestZoraAIIntegration(unittest.TestCase):
 
         self.assertEqual(result, "Learned answer")
 
+        self.ranker.rank.assert_called_once()
+        self.knowledge.search.assert_called_once_with(
+            "unknown question"
+        )
+
     def test_learned_answer(self):
         self.ai.data = []
         self.knowledge.search.return_value = "Learned answer"
@@ -129,6 +133,7 @@ class TestZoraAIIntegration(unittest.TestCase):
         result = self.ai.reply("What is Zora?")
 
         self.assertEqual(result, "Learned answer")
+
         self.knowledge.search.assert_called_once_with(
             "What is Zora?"
         )
@@ -145,7 +150,10 @@ class TestZoraAIIntegration(unittest.TestCase):
         result = self.ai.reply("Explain AI")
 
         self.assertEqual(result, "Generated answer")
-        generator.generate.assert_called_once_with("test context")
+
+        generator.generate.assert_called_once_with(
+            "test context"
+        )
 
     def test_generator_failure_fallback(self):
         self.ai.data = []
@@ -192,6 +200,8 @@ class TestZoraAIIntegration(unittest.TestCase):
         self.context.build_context.assert_called_once()
 
     def test_learning_method(self):
+        self.knowledge.update.return_value = True
+
         self.ai.learn("Question", "Answer")
 
         self.knowledge.update.assert_called_once_with(
@@ -202,4 +212,3 @@ class TestZoraAIIntegration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-    
