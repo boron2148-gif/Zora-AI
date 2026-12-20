@@ -1,9 +1,5 @@
 
-# Zora AI Tokenizer
-# Creator: Nayan Boro
-
 import json
-import re
 import unicodedata
 
 
@@ -15,12 +11,6 @@ class Tokenizer:
     EOS = "<eos>"
 
     SPECIAL_TOKENS = (PAD, UNK, BOS, EOS)
-
-    # Unicode-aware words, contractions and punctuation
-    TOKEN_PATTERN = re.compile(
-        r"[^\W_]+(?:['’][^\W_]+)*|[^\w\s]",
-        re.UNICODE
-    )
 
     NO_SPACE_BEFORE = set(".,!?;:%)]}»।॥")
     NO_SPACE_AFTER = set("([{«")
@@ -37,12 +27,48 @@ class Tokenizer:
     def normalize(text):
         if not isinstance(text, str):
             raise TypeError("Text must be a string")
-
         return unicodedata.normalize("NFKC", text).lower()
 
     def tokenize(self, text):
         text = self.normalize(text)
-        return self.TOKEN_PATTERN.findall(text)
+        tokens = []
+        current = []
+
+        for i, char in enumerate(text):
+            category = unicodedata.category(char)
+
+            if category[0] in ("L", "N"):
+                current.append(char)
+
+            elif category[0] == "M" and current:
+                current.append(char)
+
+            elif char in ("'", "’") and current:
+                if i + 1 < len(text):
+                    next_category = unicodedata.category(text[i + 1])
+                    if next_category[0] in ("L", "N"):
+                        current.append(char)
+                    else:
+                        tokens.append("".join(current))
+                        current = []
+                        tokens.append(char)
+                else:
+                    tokens.append("".join(current))
+                    current = []
+                    tokens.append(char)
+
+            else:
+                if current:
+                    tokens.append("".join(current))
+                    current = []
+
+                if not char.isspace():
+                    tokens.append(char)
+
+        if current:
+            tokens.append("".join(current))
+
+        return tokens
 
     def build_vocabulary(self, texts):
         words = set()
@@ -116,10 +142,7 @@ class Tokenizer:
         if not isinstance(vocabulary, dict):
             raise ValueError("Invalid vocabulary format")
 
-        if any(
-            token not in vocabulary
-            for token in self.SPECIAL_TOKENS
-        ):
+        if any(token not in vocabulary for token in self.SPECIAL_TOKENS):
             raise ValueError("Missing special tokens")
 
         indices = [int(index) for index in vocabulary.values()]
@@ -134,3 +157,4 @@ class Tokenizer:
             word: int(index)
             for word, index in vocabulary.items()
         }
+        
