@@ -87,10 +87,12 @@ class TestZoraAIIntegration(unittest.TestCase):
         self.assertEqual(self.ai.current_language, "Hindi")
 
     def test_set_language_invalid(self):
-        self.assertFalse(self.ai.set_language("Klingon"))
+        with self.assertRaises(ValueError):
+            self.ai.set_language("Klingon")
 
     def test_set_language_non_string(self):
-        self.assertFalse(self.ai.set_language(None))
+        with self.assertRaises(TypeError):
+            self.ai.set_language(None)
 
     def test_detect_intent(self):
         self.intent.detect.return_value = "question"
@@ -148,7 +150,6 @@ class TestZoraAIIntegration(unittest.TestCase):
         self.ranker.rank.return_value = []
         self.knowledge.search.return_value = None
 
-        # Generator disable: fallback response test
         self.ai.generator = None
 
         result = self.ai.reply("unknown question")
