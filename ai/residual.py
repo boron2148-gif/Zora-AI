@@ -1,3 +1,4 @@
+
 import numpy as np
 
 
@@ -18,4 +19,13 @@ class ResidualConnection:
             raise ValueError("Sublayer output must be finite")
 
         return x + y
-      
+
+    def backward(self, output_gradient):
+
+        grad = np.asarray(output_gradient, dtype=float)
+
+        if not np.all(np.isfinite(grad)):
+            raise ValueError("Gradient must be finite")
+
+        return grad.copy(), grad.copy()
+        
