@@ -8,10 +8,13 @@ class TestChatMemory(unittest.TestCase):
 
     def setUp(self):
         self.ai = ZoraAI()
+        self.ai.clear_memory()
+
+    def tearDown(self):
+        self.ai.clear_memory()
 
     def test_reply_saves_memory(self):
         self.ai.reply("Hello")
-
         self.assertEqual(len(self.ai.memory), 1)
 
     def test_get_memory(self):
@@ -43,3 +46,4 @@ class TestChatMemory(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    
