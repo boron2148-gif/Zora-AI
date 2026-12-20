@@ -1,5 +1,7 @@
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from ai.context_manager import ContextManager
 from ai.persistent_memory import PersistentMemory
@@ -8,12 +10,17 @@ from ai.persistent_memory import PersistentMemory
 class TestContextManager(unittest.TestCase):
 
     def setUp(self):
-        self.memory = PersistentMemory()
-        self.memory.clear()
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.file_path = Path(self.temp_dir.name) / "chat_memory.json"
+
+        self.memory = PersistentMemory(
+            file_path=self.file_path
+        )
+
         self.context = ContextManager(self.memory)
 
     def tearDown(self):
-        self.memory.clear()
+        self.temp_dir.cleanup()
 
     def test_empty_context(self):
         self.assertEqual(self.context.build_context(), "")
@@ -56,6 +63,7 @@ class TestContextManager(unittest.TestCase):
 
     def test_context_size(self):
         self.memory.add_turn("Hello", "Hi!")
+
         self.assertEqual(self.context.get_context_size(), 1)
 
     def test_invalid_limit(self):
@@ -69,3 +77,4 @@ class TestContextManager(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    
