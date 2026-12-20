@@ -15,6 +15,11 @@ class TestZoraAIIntegration(unittest.TestCase):
                 "language": "English",
                 "question": "hello",
                 "answer": "Hello! How can I help?"
+            },
+            {
+                "language": "English",
+                "question": "what is ai",
+                "answer": "AI means Artificial Intelligence."
             }
         ]
 
@@ -27,8 +32,15 @@ class TestZoraAIIntegration(unittest.TestCase):
         self.context.get_context_size.return_value = 0
 
         self.learning = Mock()
+        self.learning.get_answer.return_value = None
+
         self.knowledge = Mock()
+        self.knowledge.search.side_effect = (
+            self.learning.get_answer
+        )
+
         self.ranker = Mock()
+
         self.intent = Mock()
         self.intent.detect.return_value = "greeting"
 
@@ -43,17 +55,17 @@ class TestZoraAIIntegration(unittest.TestCase):
         ]
 
         for target, mocked in dependencies:
-            p = patch(target, mocked)
-            self.patches.append(p)
-            p.start()
+            patcher = patch(target, mocked)
+            self.patches.append(patcher)
+            patcher.start()
 
         self.addCleanup(self.stop_patches)
 
         self.ai = ZoraAI()
 
     def stop_patches(self):
-        for p in reversed(self.patches):
-            p.stop()
+        for patcher in reversed(self.patches):
+            patcher.stop()
 
     def test_components_initialized(self):
         self.assertIsNotNone(self.ai.memory)
@@ -72,20 +84,58 @@ class TestZoraAIIntegration(unittest.TestCase):
     def test_exact_dataset_reply(self):
         result = self.ai.reply("hello")
 
-        self.assertEqual(result, "Hello! How can I help?")
+        self.assertEqual(
+            result,
+            "Hello! How can I help?"
+        )
+
         self.memory.add_turn.assert_called_once()
+
+    def test_ranked_dataset_reply(self):
+        self.ranker.rank.return_value = [
+            {
+                "response": "what is ai",
+                "score": 0.9
+            }
+        ]
+
+        result = self.ai.reply("explain ai")
+
+        self.assertEqual(
+            result,
+            "AI means Artificial Intelligence."
+        )
+
+        self.ranker.rank.assert_called_once()
+
+    def test_no_ranked_match(self):
+        self.ranker.rank.return_value = [
+            {
+                "response": "what is ai",
+                "score": 0
+            }
+        ]
+
+        self.knowledge.search.return_value = "Learned answer"
+
+        result = self.ai.reply("unknown question")
+
+        self.assertEqual(result, "Learned answer")
 
     def test_learned_answer(self):
         self.ai.data = []
-        self.learning.get_answer.return_value = "Learned answer"
+        self.knowledge.search.return_value = "Learned answer"
 
         result = self.ai.reply("What is Zora?")
 
         self.assertEqual(result, "Learned answer")
+        self.knowledge.search.assert_called_once_with(
+            "What is Zora?"
+        )
 
     def test_generator_reply(self):
         self.ai.data = []
-        self.learning.get_answer.return_value = None
+        self.knowledge.search.return_value = None
 
         generator = Mock()
         generator.generate.return_value = "Generated answer"
@@ -97,15 +147,39 @@ class TestZoraAIIntegration(unittest.TestCase):
         self.assertEqual(result, "Generated answer")
         generator.generate.assert_called_once_with("test context")
 
+    def test_generator_failure_fallback(self):
+        self.ai.data = []
+        self.knowledge.search.return_value = None
+
+        generator = Mock()
+        generator.generate.side_effect = RuntimeError("Test error")
+
+        self.ai.generator = generator
+
+        result = self.ai.reply("Explain AI")
+
+        self.assertEqual(
+            result,
+            "I am still learning. Please teach me!"
+        )
+
     def test_empty_question(self):
         result = self.ai.reply("   ")
 
-        self.assertEqual(result, "Please enter a question.")
+        self.assertEqual(
+            result,
+            "Please enter a question."
+        )
+
         self.memory.add_turn.assert_not_called()
 
     def test_language_validation(self):
         self.ai.set_language("Hindi")
-        self.assertEqual(self.ai.current_language, "Hindi")
+
+        self.assertEqual(
+            self.ai.current_language,
+            "Hindi"
+        )
 
         with self.assertRaises(ValueError):
             self.ai.set_language("Unknown")
@@ -119,10 +193,13 @@ class TestZoraAIIntegration(unittest.TestCase):
 
     def test_learning_method(self):
         self.ai.learn("Question", "Answer")
-        self.learning.learn.assert_called_once_with(
-            "Question", "Answer"
+
+        self.knowledge.update.assert_called_once_with(
+            "Question",
+            "Answer"
         )
 
 
 if __name__ == "__main__":
     unittest.main()
+    
