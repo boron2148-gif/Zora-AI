@@ -19,7 +19,6 @@ class TestZoraAIIntegration(unittest.TestCase):
         ]
 
         self.mocks = [p.start() for p in self.patches]
-
         self.addCleanup(self.stop_patches)
 
         (
@@ -149,13 +148,20 @@ class TestZoraAIIntegration(unittest.TestCase):
         self.ranker.rank.return_value = []
         self.knowledge.search.return_value = None
 
+        # Generator disable: fallback response test
+        self.ai.generator = None
+
         result = self.ai.reply("unknown question")
 
         self.assertEqual(
             result,
             "I am still learning. Please teach me!",
         )
-        self.memory.add_turn.assert_called_once()
+
+        self.memory.add_turn.assert_called_once_with(
+            "unknown question",
+            "I am still learning. Please teach me!",
+        )
 
     def test_learned_knowledge_answer(self):
         self.ai.data = []
@@ -174,15 +180,19 @@ class TestZoraAIIntegration(unittest.TestCase):
         result = self.ai.reply("Explain something")
 
         self.assertEqual(result, "AI generated answer")
+
         self.context.add_current_message.assert_called_once_with(
             "Explain something"
         )
+
         self.generator.generate.assert_called_once()
 
     def test_generator_failure_uses_fallback(self):
         self.ai.data = []
         self.knowledge.search.return_value = None
-        self.generator.generate.side_effect = RuntimeError("Generator error")
+        self.generator.generate.side_effect = RuntimeError(
+            "Generator error"
+        )
 
         result = self.ai.reply("unknown question")
 
@@ -240,16 +250,15 @@ class TestZoraAIIntegration(unittest.TestCase):
         )
 
     def test_get_memory(self):
-        self.memory.get_history.return_value = [
+        expected = [
             {"user": "hello", "assistant": "hi"}
         ]
 
+        self.memory.get_history.return_value = expected
+
         result = self.ai.get_memory()
 
-        self.assertEqual(
-            result,
-            [{"user": "hello", "assistant": "hi"}],
-        )
+        self.assertEqual(result, expected)
 
     def test_get_context(self):
         self.context.build_context.return_value = "User: hello"
@@ -283,3 +292,4 @@ class TestZoraAIIntegration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    
