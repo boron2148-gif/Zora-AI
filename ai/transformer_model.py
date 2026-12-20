@@ -23,8 +23,19 @@ class TransformerModel:
         if vocab_size <= 0:
             raise ValueError("vocab_size must be positive")
 
-        if dimension <= 0 or dimension % num_heads != 0:
-            raise ValueError("Invalid dimension or num_heads")
+        if num_heads <= 0:
+            raise ValueError("num_heads must be positive")
+
+        if dimension <= 0:
+            raise ValueError("dimension must be positive")
+
+        if dimension % num_heads != 0:
+            raise ValueError(
+                "dimension must be divisible by num_heads"
+            )
+
+        if hidden_size <= 0:
+            raise ValueError("hidden_size must be positive")
 
         if num_layers <= 0:
             raise ValueError("num_layers must be positive")
@@ -140,35 +151,31 @@ class TransformerModel:
 
         scale = np.sqrt(self.dimension)
 
-        # Encoder input
         memory = self.source_embedding.forward(source_ids)
         memory = memory * scale
-
         memory = self.position_encoding.forward(memory)
 
-        # Encoder layers
         for layer in self.encoder_layers:
             memory = layer.forward(memory)
 
-        # Decoder input
         output = self.target_embedding.forward(target_ids)
         output = output * scale
-
         output = self.position_encoding.forward(output)
 
-        # Decoder layers
         for layer in self.decoder_layers:
             output = layer.forward(output, memory)
 
         self._last_decoder_output = output.copy()
 
-        # Output projection
         logits = (
             output @ self.output_weights
             + self.output_bias
         )
 
         if not np.all(np.isfinite(logits)):
-            raise FloatingPointError("Non-finite model output")
+            raise FloatingPointError(
+                "Non-finite model output"
+            )
 
         return logits
+        
