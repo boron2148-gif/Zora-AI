@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   chat-test:
@@ -27,10 +26,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install numpy
 
-      - name: Download trained model
-        uses: actions/download-artifact@v4
-        with:
-          name: zora-ai-trained-model
-          path: checkpoints
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Test chat imports
+        run: |
+          python -c "from ai.chat import ZoraAI; print('Chat import successful')"
