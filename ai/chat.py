@@ -73,36 +73,40 @@ class ZoraAI:
     def _get_dataset_answer(self, question):
         normalized = question.casefold()
 
-        # Exact match has highest priority
-        for item in self.data:
-            if (
-                item["language"] == self.current_language
-                and item["question"].casefold() == normalized
-            ):
-                return item["answer"]
-
-        # Rank candidate questions
         candidates = [
             item for item in self.data
             if item["language"] == self.current_language
         ]
 
+        # Exact match first
+        for item in candidates:
+            if item["question"].casefold() == normalized:
+                return item["answer"]
+
         if not candidates:
             return None
 
-        candidate_questions = [
+        questions = [
             item["question"] for item in candidates
         ]
 
         ranked = self.response_ranker.rank(
             question,
-            candidate_questions
+            questions
         )
 
-        if not ranked or ranked[0]["score"] <= 0:
+        if not ranked:
             return None
 
-        best_question = ranked[0]["response"]
+        best = ranked[0]
+
+        if not isinstance(best, dict):
+            return None
+
+        if best.get("score", 0) <= 0:
+            return None
+
+        best_question = best.get("response")
 
         for item in candidates:
             if item["question"] == best_question:
@@ -118,10 +122,10 @@ class ZoraAI:
 
         self.detect_intent(original_question)
 
-        # 1. Dataset matching with ranking
+        # 1. Dataset matching and ranking
         answer = self._get_dataset_answer(original_question)
 
-        # 2. Learned knowledge search
+        # 2. Knowledge Manager search
         if answer is None:
             answer = self.knowledge_manager.search(
                 original_question
@@ -140,7 +144,7 @@ class ZoraAI:
             except Exception:
                 answer = None
 
-        # 4. Safe fallback
+        # 4. Fallback
         if answer is None:
             answer = "I am still learning. Please teach me!"
 
@@ -178,7 +182,9 @@ def main():
     while True:
         try:
             ai.set_language(
-                input("Choose language (English/Hindi/Bodo): ").strip().title()
+                input(
+                    "Choose language (English/Hindi/Bodo): "
+                ).strip().title()
             )
             break
         except ValueError:
