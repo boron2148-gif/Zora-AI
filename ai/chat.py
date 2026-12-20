@@ -7,11 +7,17 @@ from ai.config import AI_NAME, CREATOR, LANGUAGES, BASE_DIR
 from ai.persistent_memory import PersistentMemory
 from ai.context_manager import ContextManager
 from ai.generate import TextGenerator
+from ai.learning import LearningSystem
 
 
 class ZoraAI:
 
-    def __init__(self, generator=None, memory_path=None):
+    def __init__(
+        self,
+        generator=None,
+        memory_path=None,
+        learning_path=None
+    ):
         self.name = AI_NAME
         self.creator = CREATOR
         self.data = load_data()
@@ -20,6 +26,9 @@ class ZoraAI:
         if memory_path is None:
             memory_path = BASE_DIR / "data" / "chat_memory.json"
 
+        if learning_path is None:
+            learning_path = BASE_DIR / "data" / "learned_data.json"
+
         self.memory = PersistentMemory(file_path=memory_path)
 
         self.context_manager = ContextManager(
@@ -27,6 +36,7 @@ class ZoraAI:
             max_context_turns=5
         )
 
+        self.learning = LearningSystem(file_path=learning_path)
         self.generator = generator
 
     def set_language(self, language):
@@ -40,6 +50,12 @@ class ZoraAI:
             raise TypeError("Generator must provide generate()")
 
         self.generator = generator
+
+    def learn(self, question, answer):
+        return self.learning.learn(question, answer)
+
+    def get_learned_answer(self, question):
+        return self.learning.get_answer(question)
 
     def get_prompt_context(self, question):
         return self.context_manager.add_current_message(question)
@@ -73,7 +89,11 @@ class ZoraAI:
                     answer = item["answer"]
                     break
 
-        # Context-aware Transformer generation
+        # Learned knowledge matching
+        if answer is None:
+            answer = self.learning.get_answer(original_question)
+
+        # Transformer generation
         if answer is None and self.generator is not None:
             prompt = self.get_prompt_context(original_question)
 
@@ -91,6 +111,7 @@ class ZoraAI:
             answer = "I am still learning. Please teach me!"
 
         self.memory.add_turn(original_question, answer)
+
         return answer
 
     def get_memory(self):
@@ -121,7 +142,9 @@ def main():
     print("Created by", ai.creator)
 
     while True:
-        language = input("Choose language (English/Hindi/Bodo): ").strip().title()
+        language = input(
+            "Choose language (English/Hindi/Bodo): "
+        ).strip().title()
 
         try:
             ai.set_language(language)
@@ -146,9 +169,20 @@ def main():
             print(ai.get_context() or "No conversation history.")
             continue
 
+        if command == "teach":
+            new_question = input("Question to teach: ")
+            new_answer = input("Correct answer: ")
+
+            try:
+                ai.learn(new_question, new_answer)
+                print("Zora: I learned this successfully!")
+            except (TypeError, ValueError) as error:
+                print("Zora:", error)
+
+            continue
+
         print("Zora:", ai.reply(question))
 
 
 if __name__ == "__main__":
     main()
-    
