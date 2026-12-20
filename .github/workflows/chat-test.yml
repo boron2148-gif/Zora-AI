@@ -26,6 +26,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install numpy
 
-      - name: Test chat imports
+      - name: Run conversation tests
         run: |
-          python -c "from ai.chat import ZoraAI; print('Chat import successful')"
+          python -m unittest discover -s tests -p "test_chat_conversation.py" -v
+          
