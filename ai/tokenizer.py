@@ -4,7 +4,6 @@ import unicodedata
 
 
 class Tokenizer:
-
     PAD = "<pad>"
     UNK = "<unk>"
     BOS = "<bos>"
@@ -20,7 +19,7 @@ class Tokenizer:
             self.PAD: 0,
             self.UNK: 1,
             self.BOS: 2,
-            self.EOS: 3
+            self.EOS: 3,
         }
 
     @staticmethod
@@ -142,7 +141,10 @@ class Tokenizer:
         if not isinstance(vocabulary, dict):
             raise ValueError("Invalid vocabulary format")
 
-        if any(token not in vocabulary for token in self.SPECIAL_TOKENS):
+        if any(
+            token not in vocabulary
+            for token in self.SPECIAL_TOKENS
+        ):
             raise ValueError("Missing special tokens")
 
         indices = [int(index) for index in vocabulary.values()]
