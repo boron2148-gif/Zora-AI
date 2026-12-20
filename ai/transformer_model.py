@@ -9,6 +9,13 @@ from ai.decoder import DecoderLayer
 
 class TransformerModel:
 
+    TRAINABLE_NAMES = {
+        "weights",
+        "W_q", "W_k", "W_v", "W_o",
+        "W1", "b1", "W2", "b2",
+        "gamma", "beta"
+    }
+
     def __init__(
         self,
         vocab_size,
@@ -288,10 +295,9 @@ class TransformerModel:
             source_embedding_gradient
         )
 
-        # 7. Collect all gradients
+        # 7. Collect gradients
         self.gradients = {
             "output_weights": output_weights_gradient.copy(),
-
             "output_bias": output_bias_gradient.copy(),
 
             "source_embedding": {
@@ -307,7 +313,6 @@ class TransformerModel:
             },
 
             "encoder_layers": encoder_layer_gradients,
-
             "decoder_layers": decoder_layer_gradients
         }
 
@@ -334,4 +339,144 @@ class TransformerModel:
             )
 
         return self.gradients
-        
+
+    # --------------------------------------------------
+    # Parameter and gradient collection
+    # --------------------------------------------------
+
+    def _collect_arrays(self, collect_gradients=False):
+
+        result = {}
+        visited = set()
+
+        def walk(obj, path):
+
+            if id(obj) in visited:
+                return
+
+            if isinstance(obj, (list, tuple)):
+                visited.add(id(obj))
+
+                for index, item in enumerate(obj):
+                    walk(item, f"{path}.{index}")
+
+                return
+
+            if not hasattr(obj, "__dict__"):
+                return
+
+            visited.add(id(obj))
+
+            attributes = vars(obj)
+
+            module_gradients = attributes.get(
+                "gradients", {}
+            )
+
+            if not isinstance(module_gradients, dict):
+                module_gradients = {}
+
+            for name in self.TRAINABLE_NAMES:
+
+                parameter = attributes.get(name)
+
+                if not isinstance(parameter, np.ndarray):
+                    continue
+
+                key = f"{path}.{name}"
+
+                if collect_gradients:
+
+                    gradient = module_gradients.get(name)
+
+                    if gradient is None:
+                        raise RuntimeError(
+                            f"Gradient missing for {key}. "
+                            "Run backward() first."
+                        )
+
+                    gradient = np.asarray(
+                        gradient,
+                        dtype=float
+                    )
+
+                    if gradient.shape != parameter.shape:
+                        raise ValueError(
+                            f"Gradient shape mismatch: {key}"
+                        )
+
+                    if not np.all(np.isfinite(gradient)):
+                        raise ValueError(
+                            f"Invalid gradient: {key}"
+                        )
+
+                    result[key] = gradient
+
+                else:
+                    result[key] = parameter
+
+            for name, value in attributes.items():
+
+                if name in (
+                    "gradients",
+                    "cache",
+                    "_forward_cache",
+                    "_last_decoder_output"
+                ):
+                    continue
+
+                if isinstance(value, (list, tuple)):
+                    walk(value, f"{path}.{name}")
+
+                elif hasattr(value, "__dict__"):
+                    walk(value, f"{path}.{name}")
+
+        # Output projection
+        if collect_gradients:
+
+            if "output_weights" not in self.gradients:
+                raise RuntimeError(
+                    "Run backward() before collecting gradients"
+                )
+
+            result["output_weights"] = (
+                self.gradients["output_weights"]
+            )
+
+            result["output_bias"] = (
+                self.gradients["output_bias"]
+            )
+
+        else:
+            result["output_weights"] = self.output_weights
+            result["output_bias"] = self.output_bias
+
+        # Embeddings and transformer layers
+        walk(self.source_embedding, "source_embedding")
+        walk(self.target_embedding, "target_embedding")
+        walk(self.encoder_layers, "encoder_layers")
+        walk(self.decoder_layers, "decoder_layers")
+
+        return result
+
+    def get_parameters(self):
+
+        return self._collect_arrays(
+            collect_gradients=False
+        )
+
+    def get_flat_gradients(self):
+
+        if self._forward_cache is None:
+            raise RuntimeError(
+                "Run forward() before collecting gradients"
+            )
+
+        if not self.gradients:
+            raise RuntimeError(
+                "Run backward() before collecting gradients"
+            )
+
+        return self._collect_arrays(
+            collect_gradients=True
+        )
