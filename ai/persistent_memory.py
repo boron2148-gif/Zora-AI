@@ -9,7 +9,7 @@ from pathlib import Path
 class PersistentMemory:
 
     def __init__(self, file_path="data/chat_memory.json", max_turns=100):
-        if not isinstance(max_turns, int) or max_turns <= 0:
+        if not isinstance(max_turns, int) or isinstance(max_turns, bool) or max_turns <= 0:
             raise ValueError("max_turns must be a positive integer")
 
         self.file_path = Path(file_path)
