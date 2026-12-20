@@ -46,8 +46,13 @@ class TransformerModel:
         self.num_layers = num_layers
         self.max_length = max_length
 
-        self.source_embedding = Embedding(vocab_size, dimension)
-        self.target_embedding = Embedding(vocab_size, dimension)
+        self.source_embedding = Embedding(
+            vocab_size, dimension
+        )
+
+        self.target_embedding = Embedding(
+            vocab_size, dimension
+        )
 
         self.position_encoding = PositionalEncoding(
             dimension, max_length
@@ -73,6 +78,7 @@ class TransformerModel:
         self.output_weights = rng.normal(
             0, scale, (dimension, vocab_size)
         )
+
         self.output_bias = np.zeros(vocab_size)
 
         self.training = True
@@ -81,6 +87,7 @@ class TransformerModel:
         self.gradients = {}
 
     def train(self):
+
         self.training = True
 
         for layer in self.encoders:
@@ -90,6 +97,7 @@ class TransformerModel:
             layer.train()
 
     def eval(self):
+
         self.training = False
 
         for layer in self.encoders:
@@ -149,7 +157,6 @@ class TransformerModel:
         for decoder in self.decoders:
             output = decoder.forward(output, memory)
 
-        # Save output for backward
         self._last_decoder_output = output.copy()
 
         # Output projection
@@ -188,7 +195,7 @@ class TransformerModel:
         if not np.all(np.isfinite(grad)):
             raise ValueError("Output gradient must be finite")
 
-        # Output projection
+        # Output projection gradients
         output = self._last_decoder_output
 
         self.gradients = {
@@ -215,7 +222,10 @@ class TransformerModel:
             memory_gradient += decoder_memory_gradient
 
         # Target embedding backward
-        target_gradient *= np.sqrt(self.dimension)
+        target_gradient = target_gradient * np.sqrt(
+            self.dimension
+        )
+
         self.target_embedding.backward(target_gradient)
 
         # Encoder backward
@@ -225,10 +235,13 @@ class TransformerModel:
             )
 
         # Source embedding backward
-        memory_gradient *= np.sqrt(self.dimension)
+        memory_gradient = memory_gradient * np.sqrt(
+            self.dimension
+        )
+
         self.source_embedding.backward(memory_gradient)
 
-        # Collect gradients
+        # Collect embedding gradients
         self.gradients["source_embedding"] = {
             key: value.copy()
             for key, value in self.source_embedding.gradients.items()
@@ -239,6 +252,7 @@ class TransformerModel:
             for key, value in self.target_embedding.gradients.items()
         }
 
+        # Collect encoder gradients
         self.gradients["encoders"] = [
             {
                 key: {
@@ -250,6 +264,7 @@ class TransformerModel:
             for encoder in self.encoders
         ]
 
+        # Collect decoder gradients
         self.gradients["decoders"] = [
             {
                 key: {
@@ -275,4 +290,174 @@ class TransformerModel:
             raise ValueError("Non-finite model gradients")
 
         return self.gradients
+
+    # ---------------------------------
+    # PARAMETER MANAGEMENT
+    # ---------------------------------
+
+    def get_parameters(self):
+
+        parameters = {
+            "output_weights": self.output_weights,
+            "output_bias": self.output_bias,
+            "source_embedding.weights":
+                self.source_embedding.weights,
+            "target_embedding.weights":
+                self.target_embedding.weights
+        }
+
+        def add_attention(prefix, attention):
+
+            for name in ("W_q", "W_k", "W_v", "W_o"):
+
+                parameters[
+                    f"{prefix}.{name}"
+                ] = getattr(attention, name)
+
+        def add_feed_forward(prefix, module):
+
+            for name in ("W1", "b1", "W2", "b2"):
+
+                parameters[
+                    f"{prefix}.{name}"
+                ] = getattr(module, name)
+
+        def add_norm(prefix, norm):
+
+            parameters[f"{prefix}.gamma"] = norm.gamma
+            parameters[f"{prefix}.beta"] = norm.beta
+
+        for index, encoder in enumerate(self.encoders):
+
+            prefix = f"encoders.{index}"
+
+            add_attention(
+                f"{prefix}.attention",
+                encoder.attention
+            )
+
+            add_feed_forward(
+                f"{prefix}.feed_forward",
+                encoder.feed_forward
+            )
+
+            add_norm(f"{prefix}.norm1", encoder.norm1)
+            add_norm(f"{prefix}.norm2", encoder.norm2)
+
+        for index, decoder in enumerate(self.decoders):
+
+            prefix = f"decoders.{index}"
+
+            add_attention(
+                f"{prefix}.self_attention",
+                decoder.self_attention
+            )
+
+            add_attention(
+                f"{prefix}.cross_attention",
+                decoder.cross_attention
+            )
+
+            add_feed_forward(
+                f"{prefix}.feed_forward",
+                decoder.feed_forward
+            )
+
+            add_norm(f"{prefix}.norm1", decoder.norm1)
+            add_norm(f"{prefix}.norm2", decoder.norm2)
+            add_norm(f"{prefix}.norm3", decoder.norm3)
+
+        return parameters
+
+    def get_flat_gradients(self):
+
+        if not self.gradients:
+            raise RuntimeError(
+                "Backward must be called before collecting gradients"
+            )
+
+        flattened = {
+            "output_weights": self.gradients["output_weights"],
+            "output_bias": self.gradients["output_bias"],
+            "source_embedding.weights":
+                self.gradients["source_embedding"]["weights"],
+            "target_embedding.weights":
+                self.gradients["target_embedding"]["weights"]
+        }
+
+        def add_attention_gradients(prefix, gradients):
+
+            for name in ("W_q", "W_k", "W_v", "W_o"):
+
+                flattened[
+                    f"{prefix}.{name}"
+                ] = gradients[name]
+
+        def add_feed_forward_gradients(prefix, gradients):
+
+            for name in ("W1", "b1", "W2", "b2"):
+
+                flattened[
+                    f"{prefix}.{name}"
+                ] = gradients[name]
+
+        def add_norm_gradients(prefix, gradients):
+
+            flattened[f"{prefix}.gamma"] = gradients["gamma"]
+            flattened[f"{prefix}.beta"] = gradients["beta"]
+
+        for index, encoder in enumerate(self.gradients["encoders"]):
+
+            prefix = f"encoders.{index}"
+
+            add_attention_gradients(
+                f"{prefix}.attention",
+                encoder["attention"]
+            )
+
+            add_feed_forward_gradients(
+                f"{prefix}.feed_forward",
+                encoder["feed_forward"]
+            )
+
+            add_norm_gradients(
+                f"{prefix}.norm1", encoder["norm1"]
+            )
+
+            add_norm_gradients(
+                f"{prefix}.norm2", encoder["norm2"]
+            )
+
+        for index, decoder in enumerate(self.gradients["decoders"]):
+
+            prefix = f"decoders.{index}"
+
+            add_attention_gradients(
+                f"{prefix}.self_attention",
+                decoder["self_attention"]
+            )
+
+            add_attention_gradients(
+                f"{prefix}.cross_attention",
+                decoder["cross_attention"]
+            )
+
+            add_feed_forward_gradients(
+                f"{prefix}.feed_forward",
+                decoder["feed_forward"]
+            )
+
+            add_norm_gradients(
+                f"{prefix}.norm1", decoder["norm1"]
+            )
+
+            add_norm_gradients(
+                f"{prefix}.norm2", decoder["norm2"]
+            )
+
+            add_norm_gradients(
+                f"{prefix}.norm3", decoder["norm3"]
+            )
+
+        return flattened
         
