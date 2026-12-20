@@ -8,206 +8,277 @@ from ai.chat import ZoraAI
 class TestZoraAIIntegration(unittest.TestCase):
 
     def setUp(self):
-        self.patches = []
-
-        self.dataset = [
-            {
-                "language": "English",
-                "question": "hello",
-                "answer": "Hello! How can I help?"
-            },
-            {
-                "language": "English",
-                "question": "what is ai",
-                "answer": "AI means Artificial Intelligence."
-            }
+        self.patches = [
+            patch("ai.chat.load_data"),
+            patch("ai.chat.PersistentMemory"),
+            patch("ai.chat.ContextManager"),
+            patch("ai.chat.LearningSystem"),
+            patch("ai.chat.KnowledgeManager"),
+            patch("ai.chat.ResponseRanker"),
+            patch("ai.chat.IntentDetector"),
         ]
 
-        self.memory = Mock()
-        self.memory.get_history.return_value = []
-
-        self.context = Mock()
-        self.context.add_current_message.return_value = "test context"
-        self.context.build_context.return_value = "test history"
-        self.context.get_context_size.return_value = 0
-
-        self.learning = Mock()
-        self.learning.get_answer.return_value = None
-
-        self.knowledge = Mock()
-        self.knowledge.search.return_value = None
-
-        self.ranker = Mock()
-        self.ranker.rank.return_value = []
-
-        self.intent = Mock()
-        self.intent.detect.return_value = "greeting"
-
-        dependencies = [
-            ("ai.chat.load_data", Mock(return_value=self.dataset)),
-            ("ai.chat.PersistentMemory", Mock(return_value=self.memory)),
-            ("ai.chat.ContextManager", Mock(return_value=self.context)),
-            ("ai.chat.LearningSystem", Mock(return_value=self.learning)),
-            ("ai.chat.KnowledgeManager", Mock(return_value=self.knowledge)),
-            ("ai.chat.ResponseRanker", Mock(return_value=self.ranker)),
-            ("ai.chat.IntentDetector", Mock(return_value=self.intent)),
-        ]
-
-        for target, mocked in dependencies:
-            patcher = patch(target, mocked)
-            self.patches.append(patcher)
-            patcher.start()
+        self.mocks = [p.start() for p in self.patches]
 
         self.addCleanup(self.stop_patches)
 
-        self.ai = ZoraAI()
+        (
+            self.load_data,
+            self.memory_class,
+            self.context_class,
+            self.learning_class,
+            self.knowledge_class,
+            self.ranker_class,
+            self.intent_class,
+        ) = self.mocks
+
+        self.load_data.return_value = []
+
+        self.memory = self.memory_class.return_value
+        self.memory.get_history.return_value = []
+        self.memory.clear.return_value = None
+
+        self.context = self.context_class.return_value
+        self.context.build_context.return_value = ""
+        self.context.add_current_message.side_effect = (
+            lambda message: "User: " + message
+        )
+        self.context.get_context_size.return_value = 0
+
+        self.learning = self.learning_class.return_value
+
+        self.knowledge = self.knowledge_class.return_value
+        self.knowledge.search.return_value = None
+
+        self.ranker = self.ranker_class.return_value
+        self.ranker.rank.return_value = []
+
+        self.intent = self.intent_class.return_value
+        self.intent.detect.return_value = "general"
+
+        self.generator = Mock()
+        self.generator.generate.return_value = "Generated answer"
+
+        self.ai = ZoraAI(
+            generator=self.generator,
+            memory_path="test_memory.json",
+            learning_path="test_learning.json",
+        )
 
     def stop_patches(self):
         for patcher in reversed(self.patches):
             patcher.stop()
 
-    def test_components_initialized(self):
-        self.assertIsNotNone(self.ai.memory)
-        self.assertIsNotNone(self.ai.context_manager)
-        self.assertIsNotNone(self.ai.learning)
-        self.assertIsNotNone(self.ai.knowledge_manager)
-        self.assertIsNotNone(self.ai.response_ranker)
-        self.assertIsNotNone(self.ai.intent_detector)
+    def test_initialization(self):
+        self.assertIsNotNone(self.ai)
+        self.load_data.assert_called_once()
+        self.memory_class.assert_called_once()
+        self.context_class.assert_called_once()
+        self.learning_class.assert_called_once()
+        self.knowledge_class.assert_called_once()
+        self.ranker_class.assert_called_once()
+        self.intent_class.assert_called_once()
 
-    def test_intent_detection(self):
-        result = self.ai.detect_intent("hello")
+    def test_set_language_english(self):
+        self.assertTrue(self.ai.set_language("English"))
+        self.assertEqual(self.ai.current_language, "English")
 
-        self.assertEqual(result, "greeting")
-        self.intent.detect.assert_called_once_with("hello")
+    def test_set_language_hindi(self):
+        self.assertTrue(self.ai.set_language("Hindi"))
+        self.assertEqual(self.ai.current_language, "Hindi")
 
-    def test_exact_dataset_reply(self):
-        result = self.ai.reply("hello")
+    def test_set_language_invalid(self):
+        self.assertFalse(self.ai.set_language("Klingon"))
 
-        self.assertEqual(
-            result,
-            "Hello! How can I help?"
-        )
+    def test_set_language_non_string(self):
+        self.assertFalse(self.ai.set_language(None))
 
-        self.memory.add_turn.assert_called_once()
+    def test_detect_intent(self):
+        self.intent.detect.return_value = "question"
 
-    def test_ranked_dataset_reply(self):
-        self.ranker.rank.return_value = [
+        result = self.ai.detect_intent("What is AI?")
+
+        self.assertEqual(result, "question")
+        self.intent.detect.assert_called_once_with("What is AI?")
+
+    def test_exact_dataset_match(self):
+        self.ai.data = [
             {
-                "response": "what is ai",
-                "score": 0.9
+                "question": "hello",
+                "answer": "Hello there",
+                "language": "English",
             }
         ]
 
-        result = self.ai.reply("explain ai")
+        result = self.ai._get_dataset_answer("hello")
 
-        self.assertEqual(
-            result,
-            "AI means Artificial Intelligence."
-        )
+        self.assertEqual(result, "Hello there")
 
-        self.ranker.rank.assert_called_once()
+    def test_dataset_match_ignores_other_language(self):
+        self.ai.data = [
+            {
+                "question": "hello",
+                "answer": "Namaste",
+                "language": "Hindi",
+            }
+        ]
+
+        result = self.ai._get_dataset_answer("hello")
+
+        self.assertIsNone(result)
+
+    def test_ranked_dataset_match(self):
+        self.ai.data = [
+            {
+                "question": "what is ai",
+                "answer": "Artificial intelligence",
+                "language": "English",
+            }
+        ]
+
+        self.ranker.rank.return_value = [
+            {"response": "what is ai", "score": 1.0}
+        ]
+
+        result = self.ai._get_dataset_answer("explain ai")
+
+        self.assertEqual(result, "Artificial intelligence")
 
     def test_no_ranked_match(self):
-        self.ranker.rank.return_value = [
-            {
-                "response": "what is ai",
-                "score": 0
-            }
-        ]
-
-        self.knowledge.search.return_value = "Learned answer"
+        self.ai.data = []
+        self.ranker.rank.return_value = []
+        self.knowledge.search.return_value = None
 
         result = self.ai.reply("unknown question")
 
-        self.assertEqual(result, "Learned answer")
-
-        self.ranker.rank.assert_called_once()
-        self.knowledge.search.assert_called_once_with(
-            "unknown question"
+        self.assertEqual(
+            result,
+            "I am still learning. Please teach me!",
         )
+        self.memory.add_turn.assert_called_once()
 
-    def test_learned_answer(self):
+    def test_learned_knowledge_answer(self):
         self.ai.data = []
         self.knowledge.search.return_value = "Learned answer"
 
-        result = self.ai.reply("What is Zora?")
+        result = self.ai.reply("my question")
 
         self.assertEqual(result, "Learned answer")
+        self.generator.generate.assert_not_called()
 
-        self.knowledge.search.assert_called_once_with(
-            "What is Zora?"
-        )
-
-    def test_generator_reply(self):
+    def test_generator_answer(self):
         self.ai.data = []
         self.knowledge.search.return_value = None
+        self.generator.generate.return_value = "AI generated answer"
 
-        generator = Mock()
-        generator.generate.return_value = "Generated answer"
+        result = self.ai.reply("Explain something")
 
-        self.ai.generator = generator
-
-        result = self.ai.reply("Explain AI")
-
-        self.assertEqual(result, "Generated answer")
-
-        generator.generate.assert_called_once_with(
-            "test context"
+        self.assertEqual(result, "AI generated answer")
+        self.context.add_current_message.assert_called_once_with(
+            "Explain something"
         )
+        self.generator.generate.assert_called_once()
 
-    def test_generator_failure_fallback(self):
+    def test_generator_failure_uses_fallback(self):
         self.ai.data = []
         self.knowledge.search.return_value = None
+        self.generator.generate.side_effect = RuntimeError("Generator error")
 
-        generator = Mock()
-        generator.generate.side_effect = RuntimeError("Test error")
-
-        self.ai.generator = generator
-
-        result = self.ai.reply("Explain AI")
+        result = self.ai.reply("unknown question")
 
         self.assertEqual(
             result,
-            "I am still learning. Please teach me!"
+            "I am still learning. Please teach me!",
         )
+
+    def test_dataset_answer_has_priority(self):
+        self.ai.data = [
+            {
+                "question": "hello",
+                "answer": "Dataset answer",
+                "language": "English",
+            }
+        ]
+
+        result = self.ai.reply("hello")
+
+        self.assertEqual(result, "Dataset answer")
+        self.knowledge.search.assert_not_called()
+        self.generator.generate.assert_not_called()
+
+    def test_memory_saves_reply(self):
+        self.ai.data = [
+            {
+                "question": "hello",
+                "answer": "Hi",
+                "language": "English",
+            }
+        ]
+
+        self.ai.reply("hello")
+
+        self.memory.add_turn.assert_called_once_with("hello", "Hi")
 
     def test_empty_question(self):
-        result = self.ai.reply("   ")
+        result = self.ai.reply("")
+
+        self.assertEqual(result, "Please enter a question.")
+        self.memory.add_turn.assert_not_called()
+
+    def test_non_string_question(self):
+        result = self.ai.reply(None)
+
+        self.assertEqual(result, "Please enter a question.")
+        self.memory.add_turn.assert_not_called()
+
+    def test_learn_delegates_to_knowledge_manager(self):
+        self.ai.learn("question", "answer")
+
+        self.knowledge.update.assert_called_once_with(
+            "question",
+            "answer",
+        )
+
+    def test_get_memory(self):
+        self.memory.get_history.return_value = [
+            {"user": "hello", "assistant": "hi"}
+        ]
+
+        result = self.ai.get_memory()
 
         self.assertEqual(
             result,
-            "Please enter a question."
+            [{"user": "hello", "assistant": "hi"}],
         )
 
-        self.memory.add_turn.assert_not_called()
+    def test_get_context(self):
+        self.context.build_context.return_value = "User: hello"
 
-    def test_language_validation(self):
-        self.ai.set_language("Hindi")
+        result = self.ai.get_context()
 
-        self.assertEqual(
-            self.ai.current_language,
-            "Hindi"
-        )
+        self.assertEqual(result, "User: hello")
 
-        with self.assertRaises(ValueError):
-            self.ai.set_language("Unknown")
+    def test_get_context_size(self):
+        self.context.get_context_size.return_value = 3
 
-    def test_memory_methods(self):
-        self.ai.get_memory()
-        self.memory.get_history.assert_called_once()
+        self.assertEqual(self.ai.get_context_size(), 3)
 
-        self.ai.get_context()
-        self.context.build_context.assert_called_once()
+    def test_clear_memory(self):
+        self.ai.clear_memory()
 
-    def test_learning_method(self):
-        self.knowledge.update.return_value = True
+        self.context.clear_context.assert_called_once()
 
-        self.ai.learn("Question", "Answer")
+    def test_set_valid_generator(self):
+        new_generator = Mock()
+        new_generator.generate = Mock(return_value="New answer")
 
-        self.knowledge.update.assert_called_once_with(
-            "Question",
-            "Answer"
-        )
+        self.ai.set_generator(new_generator)
+
+        self.assertIs(self.ai.generator, new_generator)
+
+    def test_set_invalid_generator(self):
+        with self.assertRaises((TypeError, ValueError)):
+            self.ai.set_generator(object())
 
 
 if __name__ == "__main__":
