@@ -80,6 +80,7 @@ class TestZoraConversation(unittest.TestCase):
         self.ai.reply("Unknown question xyz")
 
         prompt = self.generator.generate.call_args[0][0]
+
         self.assertIn("Hello", prompt)
         self.assertIn("Unknown question xyz", prompt)
 
@@ -107,4 +108,3 @@ class TestZoraConversation(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-    
