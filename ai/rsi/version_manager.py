@@ -1,3 +1,4 @@
+
 class VersionManager:
 
     def __init__(self):
@@ -17,10 +18,10 @@ class VersionManager:
 
         self.versions.append(version)
 
-        if self.active_version is None:
-            self.active_version = self.next_version
-
+        # Newly registered version becomes active
+        self.active_version = self.next_version
         self.next_version += 1
+
         return version.copy()
 
     def activate_version(self, version_id):
@@ -66,3 +67,4 @@ class VersionManager:
                 return version.copy()
 
         return None
+        
