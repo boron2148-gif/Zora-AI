@@ -50,16 +50,23 @@ class ZoraAI:
         self.generator = generator
 
     def set_language(self, language):
+        if not isinstance(language, str):
+            raise TypeError("Language must be a string")
+
+        language = language.strip().title()
+
         if language not in LANGUAGES:
             raise ValueError("Language not supported")
 
         self.current_language = language
+        return True
 
     def set_generator(self, generator):
         if not callable(getattr(generator, "generate", None)):
             raise TypeError("Generator must provide generate()")
 
         self.generator = generator
+        return True
 
     def learn(self, question, answer):
         return self.knowledge_manager.update(question, answer)
@@ -71,31 +78,41 @@ class ZoraAI:
         return self.intent_detector.detect(question)
 
     def _get_dataset_answer(self, question):
-        normalized = question.casefold()
+        if not isinstance(question, str):
+            raise TypeError("Question must be a string")
+
+        normalized = question.strip().casefold()
+
+        if not normalized:
+            return None
 
         candidates = [
             item for item in self.data
-            if item["language"] == self.current_language
+            if isinstance(item, dict)
+            and item.get("language") == self.current_language
+            and isinstance(item.get("question"), str)
+            and isinstance(item.get("answer"), str)
         ]
 
-        # Exact match first
+        # 1. Exact match
         for item in candidates:
-            if item["question"].casefold() == normalized:
+            if item["question"].strip().casefold() == normalized:
                 return item["answer"]
 
         if not candidates:
             return None
 
+        # 2. Rank similar questions
         questions = [
             item["question"] for item in candidates
         ]
 
         ranked = self.response_ranker.rank(
-            question,
+            question.strip(),
             questions
         )
 
-        if not ranked:
+        if not isinstance(ranked, list) or not ranked:
             return None
 
         best = ranked[0]
@@ -103,11 +120,17 @@ class ZoraAI:
         if not isinstance(best, dict):
             return None
 
-        if best.get("score", 0) <= 0:
+        score = best.get("score", 0)
+
+        if not isinstance(score, (int, float)) or score <= 0:
             return None
 
         best_question = best.get("response")
 
+        if not isinstance(best_question, str):
+            return None
+
+        # 3. Find the original dataset answer
         for item in candidates:
             if item["question"] == best_question:
                 return item["answer"]
@@ -120,22 +143,30 @@ class ZoraAI:
 
         original_question = question.strip()
 
+        # 1. Detect intent
         self.detect_intent(original_question)
 
-        # 1. Dataset matching and ranking
-        answer = self._get_dataset_answer(original_question)
+        answer = None
 
-        # 2. Knowledge Manager search
+        # 2. Search dataset
+        try:
+            answer = self._get_dataset_answer(original_question)
+        except (TypeError, ValueError, KeyError):
+            answer = None
+
+        # 3. Search learned knowledge
         if answer is None:
-            answer = self.knowledge_manager.search(
-                original_question
-            )
-
-        # 3. Transformer generation
-        if answer is None and self.generator is not None:
-            prompt = self.get_prompt_context(original_question)
-
             try:
+                answer = self.knowledge_manager.search(
+                    original_question
+                )
+            except (TypeError, ValueError):
+                answer = None
+
+        # 4. Generate an answer
+        if answer is None and self.generator is not None:
+            try:
+                prompt = self.get_prompt_context(original_question)
                 generated = self.generator.generate(prompt)
 
                 if isinstance(generated, str) and generated.strip():
@@ -144,11 +175,15 @@ class ZoraAI:
             except Exception:
                 answer = None
 
-        # 4. Fallback
+        # 5. Fallback
         if answer is None:
             answer = "I am still learning. Please teach me!"
 
-        self.memory.add_turn(original_question, answer)
+        # 6. Save conversation
+        self.memory.add_turn(
+            original_question,
+            answer
+        )
 
         return answer
 
@@ -160,6 +195,7 @@ class ZoraAI:
 
     def clear_memory(self):
         self.context_manager.clear_context()
+        return True
 
     def get_context_size(self):
         return self.context_manager.get_context_size()
@@ -171,6 +207,7 @@ def main():
     try:
         generator = TextGenerator().load()
         print("Transformer model loaded!")
+
     except Exception as error:
         print("Transformer unavailable:", error)
 
@@ -181,17 +218,28 @@ def main():
 
     while True:
         try:
-            ai.set_language(
-                input(
-                    "Choose language (English/Hindi/Bodo): "
-                ).strip().title()
-            )
+            language = input(
+                "Choose language (English/Hindi/Bodo): "
+            ).strip()
+
+            ai.set_language(language)
             break
+
         except ValueError:
             print("Unsupported language!")
 
+        except (EOFError, KeyboardInterrupt):
+            print("\nGoodbye!")
+            return
+
     while True:
-        question = input("\nYou: ")
+        try:
+            question = input("\nYou: ")
+
+        except (EOFError, KeyboardInterrupt):
+            print("\nGoodbye!")
+            break
+
         command = question.strip().casefold()
 
         if command == "exit":
@@ -214,6 +262,7 @@ def main():
             try:
                 ai.learn(new_question, new_answer)
                 print("Zora: Learned successfully!")
+
             except (ValueError, TypeError) as error:
                 print("Zora:", error)
 
