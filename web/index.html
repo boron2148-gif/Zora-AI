@@ -1,222 +1,44 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#10111b">
-  <title>Zora AI</title>
+async function sendMessage() {
+  const text = input.value.trim();
 
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+  if (!text || send.disabled) return;
 
-    body {
-      font-family: Arial, sans-serif;
-      background: #10111b;
-      color: white;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
+  if (welcome) welcome.remove();
 
-    header {
-      padding: 18px;
-      background: #191a29;
-      border-bottom: 1px solid #303147;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+  addMessage(text, "user");
+  input.value = "";
+  send.disabled = true;
+  send.textContent = "Wait...";
 
-    .logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: #7257ff;
-      display: grid;
-      place-items: center;
-      font-size: 23px;
-      font-weight: bold;
-    }
-
-    header h1 {
-      font-size: 21px;
-    }
-
-    header p {
-      color: #aaaabd;
-      font-size: 12px;
-      margin-top: 4px;
-    }
-
-    #chat {
-      flex: 1;
-      width: 100%;
-      max-width: 800px;
-      margin: auto;
-      padding: 20px 15px;
-      overflow-y: auto;
-    }
-
-    .welcome {
-      text-align: center;
-      margin: 70px 10px 35px;
-    }
-
-    .welcome h2 {
-      font-size: 28px;
-      margin-bottom: 12px;
-    }
-
-    .welcome p {
-      color: #aaaabd;
-      line-height: 1.6;
-    }
-
-    .message {
-      max-width: 85%;
-      padding: 13px 16px;
-      margin: 12px 0;
-      border-radius: 15px;
-      line-height: 1.5;
-      overflow-wrap: anywhere;
-      white-space: pre-wrap;
-    }
-
-    .user {
-      background: #7257ff;
-      margin-left: auto;
-      border-bottom-right-radius: 4px;
-    }
-
-    .bot {
-      background: #242538;
-      margin-right: auto;
-      border-bottom-left-radius: 4px;
-    }
-
-    footer {
-      padding: 15px;
-      background: #191a29;
-      border-top: 1px solid #303147;
-    }
-
-    .input-area {
-      max-width: 800px;
-      margin: auto;
-      display: flex;
-      gap: 10px;
-    }
-
-    input {
-      flex: 1;
-      min-width: 0;
-      padding: 15px;
-      border-radius: 12px;
-      border: 1px solid #38394e;
-      outline: none;
-      background: #242538;
-      color: white;
-      font-size: 16px;
-    }
-
-    button {
-      padding: 0 20px;
-      border: none;
-      border-radius: 12px;
-      background: #7257ff;
-      color: white;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    button:disabled {
-      opacity: 0.5;
-    }
-
-    .note {
-      text-align: center;
-      color: #85859b;
-      font-size: 11px;
-      margin-top: 10px;
-    }
-  </style>
-</head>
-
-<body>
-
-  <header>
-    <div class="logo">Z</div>
-    <div>
-      <h1>Zora AI</h1>
-      <p>Personal AI Assistant</p>
-    </div>
-  </header>
-
-  <main id="chat">
-    <div class="welcome" id="welcome">
-      <h2>Hello! I'm Zora AI</h2>
-      <p>Your personal AI assistant.<br>
-      Ask me anything to get started.</p>
-    </div>
-  </main>
-
-  <footer>
-    <div class="input-area">
-      <input
-        id="message"
-        type="text"
-        placeholder="Message Zora AI..."
-        autocomplete="off"
-      >
-      <button id="send">Send</button>
-    </div>
-    <p class="note">Zora AI • Experimental chatbot interface</p>
-  </footer>
-
-  <script>
-    const chat = document.getElementById("chat");
-    const input = document.getElementById("message");
-    const send = document.getElementById("send");
-    const welcome = document.getElementById("welcome");
-
-    function addMessage(text, type) {
-      const message = document.createElement("div");
-      message.className = "message " + type;
-      message.textContent = text;
-      chat.appendChild(message);
-      chat.scrollTop = chat.scrollHeight;
-    }
-
-    function sendMessage() {
-      const text = input.value.trim();
-
-      if (!text) return;
-
-      if (welcome) welcome.remove();
-
-      addMessage(text, "user");
-      input.value = "";
-
-      addMessage(
-        "Zora AI interface is ready. Backend connection is not configured yet.",
-        "bot"
-      );
-    }
-
-    send.addEventListener("click", sendMessage);
-
-    input.addEventListener("keydown", function(event) {
-      if (event.key === "Enter") {
-        sendMessage();
-      }
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: text,
+        language: "English"
+      })
     });
-  </script>
 
-</body>
-</html>
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Request failed");
+    }
+
+    addMessage(data.reply, "bot");
+
+  } catch (error) {
+    addMessage(
+      "Connection error: " + error.message,
+      "bot"
+    );
+  } finally {
+    send.disabled = false;
+    send.textContent = "Send";
+    input.focus();
+  }
+}
