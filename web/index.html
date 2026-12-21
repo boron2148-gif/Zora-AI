@@ -1,44 +1,285 @@
 
-async function sendMessage() {
-  const text = input.value.trim();
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101014">
+  <title>Zora AI</title>
 
-  if (!text || send.disabled) return;
-
-  if (welcome) welcome.remove();
-
-  addMessage(text, "user");
-  input.value = "";
-  send.disabled = true;
-  send.textContent = "Wait...";
-
-  try {
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: text,
-        language: "English"
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Request failed");
+  <style>
+    * {
+      box-sizing: border-box;
     }
 
-    addMessage(data.reply, "bot");
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #101014;
+      color: #ffffff;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
 
-  } catch (error) {
-    addMessage(
-      "Connection error: " + error.message,
-      "bot"
-    );
-  } finally {
-    send.disabled = false;
-    send.textContent = "Send";
-    input.focus();
-  }
-}
+    header {
+      padding: 18px 20px;
+      background: #18181f;
+      border-bottom: 1px solid #30303a;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #7657ff;
+      display: grid;
+      place-items: center;
+      font-size: 23px;
+      font-weight: bold;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .status {
+      margin-top: 4px;
+      color: #9b9ba8;
+      font-size: 12px;
+    }
+
+    main {
+      width: 100%;
+      max-width: 850px;
+      margin: auto;
+      padding: 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #chat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 20px;
+    }
+
+    .welcome {
+      margin: auto;
+      text-align: center;
+      color: #b8b8c5;
+      padding: 30px 10px;
+    }
+
+    .welcome h2 {
+      color: #ffffff;
+      font-size: 28px;
+    }
+
+    .message {
+      max-width: 85%;
+      padding: 13px 16px;
+      border-radius: 15px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: #7657ff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: #25252f;
+      border: 1px solid #383844;
+      border-bottom-left-radius: 4px;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 10px;
+      padding: 12px;
+      background: #1c1c24;
+      border: 1px solid #383844;
+      border-radius: 16px;
+    }
+
+    #messageInput {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: white;
+      font-size: 16px;
+    }
+
+    #messageInput::placeholder {
+      color: #888895;
+    }
+
+    #sendButton {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      background: #7657ff;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #sendButton:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    footer {
+      text-align: center;
+      color: #777784;
+      font-size: 11px;
+      padding: 12px;
+    }
+
+    @media (max-width: 500px) {
+      main {
+        padding: 12px;
+      }
+
+      .message {
+        max-width: 92%;
+      }
+
+      .welcome h2 {
+        font-size: 23px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">Z</div>
+    <div class="brand">
+      <h1>Zora AI</h1>
+      <div class="status">AI Assistant</div>
+    </div>
+  </header>
+
+  <main>
+    <section id="chat">
+      <div class="welcome" id="welcome">
+        <h2>Hello! I'm Zora AI</h2>
+        <p>Ask me anything. Let's start a conversation.</p>
+      </div>
+    </section>
+
+    <div class="input-area">
+      <input
+        id="messageInput"
+        type="text"
+        placeholder="Message Zora AI..."
+        autocomplete="off"
+      >
+      <button id="sendButton" type="button">Send</button>
+    </div>
+  </main>
+
+  <footer>
+    Zora AI · AI Assistant
+  </footer>
+
+  <script>
+    const chat = document.getElementById("chat");
+    const input = document.getElementById("messageInput");
+    const send = document.getElementById("sendButton");
+    const welcome = document.getElementById("welcome");
+
+    function addMessage(message, type) {
+      const messageElement = document.createElement("div");
+
+      messageElement.className = "message " + type;
+      messageElement.textContent = message;
+
+      chat.appendChild(messageElement);
+
+      messageElement.scrollIntoView({
+        behavior: "smooth",
+        block: "end"
+      });
+    }
+
+    async function sendMessage() {
+      const text = input.value.trim();
+
+      if (!text || send.disabled) return;
+
+      if (welcome && welcome.parentNode) {
+        welcome.remove();
+      }
+
+      addMessage(text, "user");
+
+      input.value = "";
+      send.disabled = true;
+      send.textContent = "Wait...";
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: text,
+            language: "English"
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.error || "Request failed"
+          );
+        }
+
+        addMessage(
+          data.reply || "No response received.",
+          "bot"
+        );
+
+      } catch (error) {
+        addMessage(
+          "Connection error: " + error.message,
+          "bot"
+        );
+
+      } finally {
+        send.disabled = false;
+        send.textContent = "Send";
+        input.focus();
+      }
+    }
+
+    send.addEventListener("click", sendMessage);
+
+    input.addEventListener("keydown", function(event) {
+      if (event.key === "Enter") {
+        sendMessage();
+      }
+    });
+  </script>
+
+</body>
+</html>
