@@ -15,6 +15,8 @@ from ai.intent_detector import IntentDetector
 
 class ZoraAI:
 
+    MIN_MATCH_SCORE = 0.45
+
     def __init__(
         self,
         generator=None,
@@ -122,7 +124,11 @@ class ZoraAI:
 
         score = best.get("score", 0)
 
-        if not isinstance(score, (int, float)) or score <= 0:
+        # Reject invalid and weak matches
+        if not isinstance(score, (int, float)):
+            return None
+
+        if score < self.MIN_MATCH_SCORE:
             return None
 
         best_question = best.get("response")
@@ -274,4 +280,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    
