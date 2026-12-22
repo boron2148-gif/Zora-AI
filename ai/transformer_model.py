@@ -126,7 +126,26 @@ class TransformerModel:
         for layer in self.decoder_layers:
             layer.eval()
 
-    def forward(self, source_ids, target_ids):
+    def encode_source(self, source_ids):
+        """Encode the source once so autoregressive decoding can reuse it."""
+        source_ids = np.asarray(source_ids)
+        if source_ids.ndim != 1 or len(source_ids) == 0:
+            raise ValueError("Source IDs must be a non-empty 1D array")
+        if len(source_ids) > self.max_length:
+            raise ValueError("Source sequence too long")
+        if not np.issubdtype(source_ids.dtype, np.integer):
+            raise TypeError("Source IDs must be integers")
+        if np.any(source_ids < 0) or np.any(source_ids >= self.vocab_size):
+            raise ValueError("Invalid source token ID")
+
+        memory = self.source_embedding.forward(source_ids)
+        memory = memory * self.scale
+        memory = self.position_encoding.forward(memory)
+        for layer in self.encoder_layers:
+            memory = layer.forward(memory)
+        return memory
+
+    def forward(self, source_ids, target_ids, encoder_memory=None):
 
         source_ids = np.asarray(source_ids)
         target_ids = np.asarray(target_ids)
@@ -159,15 +178,19 @@ class TransformerModel:
         ):
             raise ValueError("Invalid target token ID")
 
-        # Encoder embedding
-        memory = self.source_embedding.forward(source_ids)
-        memory = memory * self.scale
-
-        memory = self.position_encoding.forward(memory)
-
-        # Encoder
-        for layer in self.encoder_layers:
-            memory = layer.forward(memory)
+        # Reuse encoder output during token-by-token inference.
+        # Training keeps the original full forward/backward path.
+        if encoder_memory is None:
+            memory = self.encode_source(source_ids)
+        else:
+            memory = np.asarray(encoder_memory)
+            if (
+                memory.ndim != 2
+                or memory.shape[1] != self.dimension
+                or memory.shape[0] == 0
+                or memory.shape[0] > self.max_length
+            ):
+                raise ValueError("Invalid cached encoder memory")
 
         # Decoder embedding
         output = self.target_embedding.forward(target_ids)
