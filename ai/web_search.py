@@ -260,7 +260,7 @@ class WebSearchAgent:
         ranked = []
         for index, sentence in enumerate(sentences):
             sentence = sentence.strip()
-            if len(sentence) < 55:
+            if len(sentence) < 35:
                 continue
             words = set(re.findall(r"[a-zA-Z0-9]{4,}", sentence.casefold()))
             score = len(terms.intersection(words))
