@@ -87,5 +87,7 @@ jobs:
             echo "Trained model files are already up to date."
           else
             git commit -m "Deploy updated Zora AI trained model"
+            # Rebase on the latest user commits before publishing model artifacts.
+            git pull --rebase origin "$GITHUB_REF_NAME"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
