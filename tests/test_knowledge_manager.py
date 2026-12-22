@@ -46,6 +46,11 @@ class TestKnowledgeManager(unittest.TestCase):
         self.assertIn("two or more atoms", answer)
         self.assertNotIn("Machine learning", answer)
 
+    def test_dna_question_has_a_direct_knowledge_answer(self):
+        answer = self.manager.search("What is DNA and what does it do?")
+        self.assertIn("stores genetic instructions", answer)
+        self.assertIn("grow, develop and function", answer)
+
     def test_gravity_accepts_define_and_explain_variants(self):
         for question in ("Define gravity", "Explain gravity"):
             with self.subTest(question=question):
