@@ -25,6 +25,13 @@ class KnowledgeManager:
             "AI stands for Artificial Intelligence. "
             "It enables computers to perform intelligent tasks."
         ),
+        "what is zora ai": (
+            "Zora AI is an AI project created by Nayan Boro. "
+            "It can answer questions, learn new answers from users and "
+            "remember them."
+        ),
+        "who created zora ai": "Zora AI was created by Nayan Boro.",
+        "who is the creator of zora ai": "Zora AI was created by Nayan Boro.",
         "what can zora ai learn": (
             "Zora AI can learn new answers from users and remember them."
         ),
@@ -70,15 +77,14 @@ class KnowledgeManager:
         if not isinstance(text, str):
             raise TypeError("Text must be a string")
         text = text.casefold().strip()
-        text = re.sub(r"[^\w\s]", "", text)
-        return re.sub(r"\s+", " ", text)
+        text = re.sub(r"[^\\w\\s]", "", text)
+        return re.sub(r"\\s+", " ", text)
 
     def search(self, question):
         key = self.normalize(question)
         if not key:
             return None
 
-        # Exact learned and built-in answers always take priority.
         learned = self.learning.get_answer(key)
         if learned is not None:
             return learned
@@ -86,8 +92,6 @@ class KnowledgeManager:
         if key in self.KNOWLEDGE and key not in self._deleted_builtin:
             return self.KNOWLEDGE[key]
 
-        # Fuzzy matching is deliberately conservative. Very short queries
-        # and ambiguous matches are rejected to avoid unrelated answers.
         if len(self.response_ranker.tokenize(key)) < self.MIN_QUERY_WORDS:
             return None
 
