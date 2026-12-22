@@ -27,6 +27,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Sync main branch before training
+        run: |
+          git pull --rebase origin "$GITHUB_REF_NAME"
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
@@ -77,7 +81,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin "$GITHUB_REF_NAME"
           git add checkpoints/zora_model.npz checkpoints/vocabulary.json checkpoints/training_history.json
           if git diff --cached --quiet; then
             echo "Trained model files are already up to date."
