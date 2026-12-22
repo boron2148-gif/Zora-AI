@@ -16,6 +16,7 @@ class TestZoraAIIntegration(unittest.TestCase):
             patch("ai.chat.KnowledgeManager"),
             patch("ai.chat.ResponseRanker"),
             patch("ai.chat.IntentDetector"),
+            patch("ai.chat.AgentEngine"),
         ]
 
         self.mocks = [p.start() for p in self.patches]
@@ -29,6 +30,7 @@ class TestZoraAIIntegration(unittest.TestCase):
             self.knowledge_class,
             self.ranker_class,
             self.intent_class,
+            self.agent_class,
         ) = self.mocks
 
         self.load_data.return_value = []
@@ -54,6 +56,9 @@ class TestZoraAIIntegration(unittest.TestCase):
 
         self.intent = self.intent_class.return_value
         self.intent.detect.return_value = "general"
+
+        self.agent = self.agent_class.return_value
+        self.agent.run.return_value = None
 
         self.generator = Mock()
         self.generator.generate.return_value = "Generated answer"
