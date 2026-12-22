@@ -37,6 +37,28 @@ class TestLearningSystem(unittest.TestCase):
             "Nayan Boro"
         )
 
+    def test_question_lookup_ignores_case_and_punctuation(self):
+        self.ai.learn("What is AI?", "Artificial Intelligence")
+
+        self.assertEqual(
+            self.ai.get_answer("  WHAT IS AI!!!  "),
+            "Artificial Intelligence"
+        )
+
+    def test_question_lookup_normalizes_extra_spaces(self):
+        self.ai.learn("Who created Zora?", "Nayan Boro")
+
+        self.assertEqual(
+            self.ai.get_answer("Who   created   Zora"),
+            "Nayan Boro"
+        )
+
+    def test_forget_ignores_punctuation(self):
+        self.ai.learn("What is AI?", "Artificial Intelligence")
+
+        self.assertTrue(self.ai.forget("WHAT IS AI!!!"))
+        self.assertIsNone(self.ai.get_answer("What is AI?"))
+
     def test_duplicate_question_updates_answer(self):
         self.ai.learn("Hello", "Hi")
         self.ai.learn("Hello", "Hello again")
