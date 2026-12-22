@@ -196,30 +196,82 @@ class WebSearchAgent:
             return False
 
     def _read_article(self, url):
-        """Fetch a small public HTML page without following redirects."""
+        """Fetch a small public HTML page, following only safe public redirects."""
         if not self._is_public_article_url(url):
             return ""
-        class _NoRedirect(HTTPRedirectHandler):
+
+        class _SafeRedirectHandler(HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
-                return None
+                if not WebSearchAgent._is_public_article_url(newurl):
+                    return None
+                return super().redirect_request(req, fp, code, msg, headers, newurl)
 
         request = Request(
             url,
             headers={
                 "User-Agent": "Mozilla/5.0 (compatible; ZoraAI/1.0)",
-                "Accept": "text/html",
+                "Accept": "text/html,application/xhtml+xml",
             },
         )
         try:
-            with build_opener(_NoRedirect).open(request, timeout=6) as response:
-                if "text/html" not in response.headers.get("Content-Type", "").lower():
+            opener = build_opener(_SafeRedirectHandler)
+            with opener.open(request, timeout=8) as response:
+                content_type = response.headers.get("Content-Type", "").lower()
+                if "text/html" not in content_type and "application/xhtml+xml" not in content_type:
                     return ""
-                raw = response.read(500_000)
+                raw = response.read(750_000)
             parser = _ArticleParser()
             parser.feed(raw.decode("utf-8", errors="replace"))
-            return " ".join(parser.paragraphs)[:6000]
+            return " ".join(parser.paragraphs)[:12_000]
         except (URLError, HTTPError, TimeoutError, OSError, ValueError):
             return ""
+
+    def _get_search_results(self, query, limit):
+        """Try search providers in order and return their structured results."""
+        for provider, search_method in (
+            ("DuckDuckGo", self._search_duckduckgo),
+            ("Bing News", self._search_bing_news),
+            ("Google News", self._search_google_news),
+        ):
+            try:
+                results = search_method(query, limit)
+                if results:
+                    return provider, results
+            except (URLError, HTTPError, TimeoutError, OSError, ValueError, ET.ParseError):
+                continue
+        return None, []
+
+    @staticmethod
+    def _summarize_article_text(text, query, max_points=3):
+        """Select useful sentences from fetched article text without inventing facts."""
+        sentences = re.split(r"(?<=[.!?])\\s+", " ".join(text.split()))
+        stop_words = {
+            "what", "when", "where", "which", "who", "why", "how", "the",
+            "and", "for", "with", "from", "about", "this", "that", "latest",
+            "news", "simple", "words", "explain", "into", "their", "they",
+            "them", "have", "has", "was", "were", "are", "will", "would",
+            "could", "should", "after", "before", "over", "under", "also",
+        }
+        terms = {
+            word.casefold()
+            for word in re.findall(r"[a-zA-Z0-9]{4,}", query)
+            if word.casefold() not in stop_words
+        }
+        ranked = []
+        for index, sentence in enumerate(sentences):
+            sentence = sentence.strip()
+            if len(sentence) < 55:
+                continue
+            words = set(re.findall(r"[a-zA-Z0-9]{4,}", sentence.casefold()))
+            score = len(terms.intersection(words))
+            if index == 0:
+                score += 0.25
+            if len(sentence) > 420:
+                sentence = sentence[:417].rsplit(" ", 1)[0] + "..."
+            ranked.append((score, index, sentence))
+        ranked.sort(key=lambda item: (-item[0], item[1]))
+        chosen = sorted(ranked[:max_points], key=lambda item: item[1])
+        return [item[2] for item in chosen]
 
     @staticmethod
     def _summarize_results(results, max_points=3):
@@ -252,97 +304,83 @@ class WebSearchAgent:
         )
 
     def explain(self, query, limit=5):
-        """Explain search findings using snippets and any readable article text."""
-        results_text = self.search(query, limit=limit)
-        if not results_text.startswith("Web search results for:"):
-            return results_text
+        """Explain news using fetched article paragraphs, falling back to snippets."""
+        query = " ".join(str(query).split()).strip()
+        if not query:
+            return "Please tell me what you want explained."
+        query = query[:200]
+        limit = max(1, min(int(limit), 5))
 
-        summary_lines = []
-        article_lines = []
-        in_summary = False
-        in_articles = False
-        for line in results_text.splitlines():
-            if line.startswith("AI Summary:"):
-                in_summary = True
-                continue
-            if line.startswith("Readable article text:"):
-                in_summary = False
-                in_articles = True
-                continue
-            if in_summary and line.startswith("- "):
-                summary_lines.append(line[2:].strip())
-            elif in_summary and line and not line.startswith("- "):
-                in_summary = False
-            if in_articles and line.strip() and not line.startswith("Check publisher"):
-                if line.startswith("- "):
-                    continue
-                article_lines.append(line.strip())
-
-        if not summary_lines and not article_lines:
+        provider, results = self._get_search_results(query, limit)
+        if not results:
             return (
-                "I found search results, but not enough readable information "
-                "to explain them. Please open a result or try another search."
+                "I couldn't reach the web search services right now. "
+                "Please try again later."
             )
 
-        explanation = "Simple explanation of " + str(query).strip() + ":\\n"
-        if article_lines:
-            explanation += "What the articles say (short extracts):\\n"
-            explanation += "\\n".join("- " + item[:500] for item in article_lines[:2])
-        else:
-            explanation += "\\n".join("- " + item for item in summary_lines)
-            explanation += (
-                "\\n\\nNote: This is based on search-result snippets, "
-                "not full article text."
+        lines = ["Simple explanation of " + query + ":", "Search source: " + provider]
+        articles_read = 0
+        for result in results[:3]:
+            title = html.unescape(result.get("title", "")).strip()
+            article_text = self._read_article(result.get("url", ""))
+            if not article_text:
+                continue
+            points = self._summarize_article_text(article_text, query, max_points=2)
+            if not points:
+                continue
+            articles_read += 1
+            lines.append("")
+            lines.append(title)
+            for point in points:
+                lines.append("- " + point)
+
+        if articles_read:
+            lines.append("")
+            lines.append(
+                "Summary is based on readable article paragraphs, not just headlines. "
+                "Some publisher pages may block automated reading or require a subscription."
             )
-        return explanation
+        else:
+            lines.append("")
+            lines.append("I could not read the full article pages, so here are the available snippets:")
+            for result in results[:3]:
+                title = html.unescape(result.get("title", "")).strip()
+                snippet = html.unescape(result.get("snippet", "")).strip()
+                snippet = re.sub(r"<[^>]+>", " ", snippet)
+                snippet = " ".join(snippet.split())
+                if title:
+                    lines.append("- " + title + (": " + snippet[:280] if snippet else ""))
+            lines.append("These are snippets only, not full-article summaries.")
+
+        return "\n".join(lines)
 
     def search(self, query, limit=5):
         query = " ".join(str(query).split()).strip()
         if not query:
             return "Please tell me what to search for."
-        if len(query) > 200:
-            query = query[:200]
+        query = query[:200]
         limit = max(1, min(int(limit), 5))
 
-        errors = []
-        for provider, search_method in (
-            ("DuckDuckGo", self._search_duckduckgo),
-            ("Bing News", self._search_bing_news),
-            ("Google News", self._search_google_news),
-        ):
-            try:
-                results = search_method(query, limit)
-                if results:
-                    lines = ["Web search results for: " + query,
-                             "Search source: " + provider,
-                             self._summarize_results(results)]
-                    for index, result in enumerate(results, 1):
-                        lines.append(str(index) + ". " + result["title"])
-                        if result["snippet"]:
-                            lines.append("   " + result["snippet"])
-                        lines.append("   " + result["url"])
-                    article_count = 0
-                    for result in results[:2]:
-                        article_text = self._read_article(result.get("url", ""))
-                        if article_text:
-                            if article_count == 0:
-                                lines.append("Readable article text:")
-                            lines.append("- " + result["title"])
-                            lines.append("  " + article_text[:900])
-                            article_count += 1
-                    if not article_count:
-                        lines.append(
-                            "Full article text was unavailable; showing search snippets only."
-                        )
-                    lines.append(
-                        "Check publisher links for complete details and updates."
-                    )
-                    return "\n".join(lines)
-                errors.append(provider + " returned no results")
-            except (URLError, HTTPError, TimeoutError, OSError, ValueError, ET.ParseError) as error:
-                errors.append(provider + " request failed")
+        provider, results = self._get_search_results(query, limit)
+        if not results:
+            return (
+                "I couldn't reach the web search services right now. "
+                "Please try again later."
+            )
 
-        return (
-            "I couldn't reach either web search source right now. "
-            "Please try again later."
+        lines = [
+            "Web search results for: " + query,
+            "Search source: " + provider,
+            self._summarize_results(results),
+        ]
+        for index, result in enumerate(results, 1):
+            lines.append(str(index) + ". " + html.unescape(result.get("title", "")))
+            snippet = html.unescape(result.get("snippet", "")).strip()
+            if snippet:
+                lines.append("   " + re.sub(r"<[^>]+>", " ", snippet))
+            lines.append("   " + result.get("url", ""))
+
+        lines.append(
+            "Ask 'Explain " + query + " in simple words' to get an article-based summary."
         )
+        return "\n".join(lines)
