@@ -19,3 +19,39 @@
 {"language":"Bodo","input":"Ang mwsayw","output":"I dance."}
 {"language":"Bodo","input":"Ma khalam dwng","output":"What are you doing?"}
 {"language":"Bodo","input":"Jwbwr mwjang","output":"Good"}
+{"language":"English","input":"What is artificial intelligence?","output":"Artificial Intelligence (AI) is a field of computer science that builds systems able to perform tasks such as understanding language, recognizing patterns, learning from data and solving problems."}
+{"language":"English","input":"What is AI?","output":"AI stands for Artificial Intelligence. It is technology that helps computers perform tasks that usually require human-like abilities, such as learning, reasoning and understanding language."}
+{"language":"English","input":"Explain artificial intelligence","output":"Artificial Intelligence is the science of creating computer systems that can learn from data, recognize patterns and help solve problems."}
+{"language":"English","input":"How does AI work?","output":"AI systems use algorithms and data to find patterns and produce predictions or responses. Different AI systems are trained in different ways."}
+{"language":"English","input":"What is machine learning?","output":"Machine learning is a part of AI in which computers learn patterns from examples and use those patterns to make predictions or decisions."}
+{"language":"English","input":"What is deep learning?","output":"Deep learning is a type of machine learning that uses multi-layer neural networks to learn complex patterns from data."}
+{"language":"English","input":"What is a neural network?","output":"A neural network is a computing model made of connected units that learn patterns by adjusting numerical weights during training."}
+{"language":"English","input":"What is data?","output":"Data is information, such as text, numbers, images or sound, that can be stored and used for analysis or training."}
+{"language":"English","input":"What is an algorithm?","output":"An algorithm is a clear sequence of steps used to solve a problem or complete a task."}
+{"language":"English","input":"What is Python?","output":"Python is a popular programming language known for readable syntax. It is used in automation, websites, data science and artificial intelligence."}
+{"language":"English","input":"What is programming?","output":"Programming is the process of writing instructions that tell a computer how to perform tasks."}
+{"language":"English","input":"What is a dataset?","output":"A dataset is an organized collection of examples or information used for analysis, testing or training a computer model."}
+{"language":"English","input":"What is training in AI?","output":"Training is the process in which an AI model learns patterns from examples by adjusting its internal parameters to reduce errors."}
+{"language":"English","input":"What is a language model?","output":"A language model is a computer model trained to process or generate text by learning patterns in language."}
+{"language":"English","input":"Can AI make mistakes?","output":"Yes. AI can give incorrect, incomplete or outdated answers. Important information should be checked with reliable sources."}
+{"language":"English","input":"Are you connected to the internet?","output":"I can only use the information and tools made available to this version of Zora AI. I should not claim live internet access unless it is enabled."}
+{"language":"English","input":"Who created you?","output":"I was created by Nayan Boro."}
+{"language":"English","input":"What is your purpose?","output":"My purpose is to answer questions, support learning and communicate clearly. I am still being improved."}
+{"language":"English","input":"What are your limitations?","output":"I can misunderstand questions, lack current information and make mistakes. I work best when questions are clear and my knowledge is relevant."}
+{"language":"English","input":"How can I teach you?","output":"You can use the teach feature to provide a question and its correct answer. Zora AI can save that pair as learned knowledge."}
+{"language":"English","input":"What is the difference between AI and machine learning?","output":"AI is the broader field of making computers perform intelligent tasks. Machine learning is one approach within AI that learns patterns from data."}
+{"language":"English","input":"What is a computer?","output":"A computer is an electronic device that processes data according to instructions called programs."}
+{"language":"English","input":"What is the internet?","output":"The internet is a worldwide network that connects computers and devices so they can exchange information."}
+{"language":"English","input":"What is an operating system?","output":"An operating system is software that manages a device's hardware and provides services for applications."}
+{"language":"English","input":"What is an app?","output":"An app is a software program designed to help a user perform particular tasks on a phone, tablet or computer."}
+{"language":"Hindi","input":"Artificial intelligence kya hai?","output":"Artificial Intelligence ya AI computer science ka ek kshetra hai. Isme aise computer systems banaye jaate hain jo data se patterns seekhkar language samajhne aur problems solve karne jaise kaam karte hain."}
+{"language":"Hindi","input":"AI kya hai?","output":"AI ka full form Artificial Intelligence hai. Ye technology computers ko data se seekhne aur kuch intelligent tasks karne mein madad karti hai."}
+{"language":"Hindi","input":"Machine learning kya hai?","output":"Machine learning AI ka ek hissa hai jisme computer examples aur data se patterns seekhta hai aur unka use prediction karne ke liye karta hai."}
+{"language":"Hindi","input":"Python kya hai?","output":"Python ek popular programming language hai. Iska use software, automation, data science aur AI banane mein hota hai."}
+{"language":"Hindi","input":"Programming kya hai?","output":"Programming computer ko kaam karne ke liye instructions likhne ki process hai."}
+{"language":"Hindi","input":"Dataset kya hota hai?","output":"Dataset jaankari ya examples ka ek organized collection hota hai, jiska use analysis aur AI model training mein hota hai."}
+{"language":"Hindi","input":"Kya AI galti kar sakta hai?","output":"Haan, AI kabhi-kabhi galat ya adhura jawab de sakta hai. Zaroori jaankari ko bharosemand sources se verify karna chahiye."}
+{"language":"Hindi","input":"Tumhara purpose kya hai?","output":"Mera purpose sawalon ke jawab dena, seekhne mein madad karna aur saaf tareeke se baat karna hai. Mujhe abhi improve kiya ja raha hai."}
+{"language":"Hindi","input":"Main tumhe kaise sikha sakta hoon?","output":"Aap teach feature mein ek question aur uska sahi answer de sakte hain. Zora AI us knowledge ko save kar sakta hai."}
+{"language":"Hindi","input":"Neural network kya hai?","output":"Neural network ek computing model hai jo connected units ki madad se data ke patterns seekhta hai."}
+{"language":"Hindi","input":"Algorithm kya hota hai?","output":"Algorithm kisi problem ko solve karne ke liye banaye gaye clear steps ka sequence hota hai."}
