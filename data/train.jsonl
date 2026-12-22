@@ -61,3 +61,6 @@
 {"language":"English","input":"What is photosynthesis?","output":"Photosynthesis is the process by which green plants use sunlight to make food from water and carbon dioxide. Oxygen is released during this process."}
 {"language":"English","input":"Explain photosynthesis","output":"Photosynthesis is how green plants use energy from sunlight to turn water and carbon dioxide into sugars, releasing oxygen."}
 {"language":"Hindi","input":"Mera naam kya hai?","output":"Aapka naam Nayan Boro hai."}
+{"language":"Bodo","input":"Hello","output":"Khulumbai"}
+{"language":"Bodo","input":"Swr","output":"Who"}
+{"language":"Bodo","input":"No","output":"Nonga"}
