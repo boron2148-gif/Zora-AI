@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from ai.chat import ZoraAI
@@ -9,6 +10,21 @@ class TestZoraChat(unittest.TestCase):
 
     def setUp(self):
         self.ai = ZoraAI()
+
+
+    def test_default_storage_uses_configured_data_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("ai.chat.DATA_DIR", Path(directory)):
+                ai = ZoraAI()
+
+            self.assertEqual(
+                ai.learning.file_path,
+                Path(directory) / "learned_data.json"
+            )
+            self.assertEqual(
+                ai.memory.file_path,
+                Path(directory) / "chat_memory.json"
+            )
 
     def test_english_reply(self):
         self.ai.set_language("English")
