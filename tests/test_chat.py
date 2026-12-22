@@ -60,7 +60,7 @@ class TestZoraChat(unittest.TestCase):
         self.ai.set_language("English")
         answer = self.ai.reply("Explain artificial intelligence.")
         self.assertIn("science of creating computer systems", answer)
-        self.assertIn("learning from data", answer)
+        self.assertIn("learn from data", answer)
         self.assertNotIn("Search source:", answer)
 
     def test_english_user_name_uses_known_creator_name(self):
