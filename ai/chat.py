@@ -15,7 +15,7 @@ from ai.intent_detector import IntentDetector
 
 class ZoraAI:
 
-    MIN_MATCH_SCORE = 0.45
+    MIN_MATCH_SCORE = 0.70
 
     def __init__(
         self,
@@ -79,6 +79,25 @@ class ZoraAI:
     def detect_intent(self, question):
         return self.intent_detector.detect(question)
 
+    def _get_exact_dataset_answer(self, question):
+        if not isinstance(question, str):
+            raise TypeError("Question must be a string")
+
+        normalized = question.strip().casefold()
+        if not normalized:
+            return None
+
+        for item in self.data:
+            if (
+                isinstance(item, dict)
+                and item.get("language") == self.current_language
+                and isinstance(item.get("question"), str)
+                and isinstance(item.get("answer"), str)
+                and item["question"].strip().casefold() == normalized
+            ):
+                return item["answer"]
+
+        return None
     def _get_dataset_answer(self, question):
         if not isinstance(question, str):
             raise TypeError("Question must be a string")
@@ -96,10 +115,6 @@ class ZoraAI:
             and isinstance(item.get("answer"), str)
         ]
 
-        # 1. Exact match
-        for item in candidates:
-            if item["question"].strip().casefold() == normalized:
-                return item["answer"]
 
         if not candidates:
             return None
@@ -154,22 +169,27 @@ class ZoraAI:
 
         answer = None
 
-        # 2. Search dataset
+        # 2. Exact dataset answers have highest priority.
         try:
-            answer = self._get_dataset_answer(original_question)
+            answer = self._get_exact_dataset_answer(original_question)
         except (TypeError, ValueError, KeyError):
             answer = None
 
-        # 3. Search learned knowledge
+        # 3. Search learned and built-in knowledge before fuzzy matching.
         if answer is None:
             try:
-                answer = self.knowledge_manager.search(
-                    original_question
-                )
+                answer = self.knowledge_manager.search(original_question)
             except (TypeError, ValueError):
                 answer = None
 
-        # 4. Generate an answer
+        # 4. Use fuzzy dataset matching only for sufficiently close questions.
+        if answer is None:
+            try:
+                answer = self._get_dataset_answer(original_question)
+            except (TypeError, ValueError, KeyError):
+                answer = None
+
+        # 5. Generate an answer
         if answer is None and self.generator is not None:
             try:
                 prompt = self.get_prompt_context(original_question)
@@ -181,11 +201,11 @@ class ZoraAI:
             except Exception:
                 answer = None
 
-        # 5. Fallback
+        # 6. Fallback
         if answer is None:
             answer = "I am still learning. Please teach me!"
 
-        # 6. Save conversation
+        # 7. Save conversation
         self.memory.add_turn(
             original_question,
             answer
