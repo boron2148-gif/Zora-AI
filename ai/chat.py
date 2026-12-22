@@ -13,6 +13,7 @@ from ai.knowledge_manager import KnowledgeManager
 from ai.response_ranker import ResponseRanker
 from ai.intent_detector import IntentDetector
 import re
+from pathlib import Path
 
 
 class ZoraAI:
