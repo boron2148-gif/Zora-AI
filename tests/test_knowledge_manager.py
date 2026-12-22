@@ -44,6 +44,18 @@ class TestKnowledgeManager(unittest.TestCase):
             "Zora AI can learn new answers from users."
         )
 
+    def test_zora_learning_question_variants_return_same_answer(self):
+        expected = "Zora AI can learn new answers from users and remember them."
+        questions = [
+            "What can Zora AI learn from people?",
+            "What can Zora AI learn?",
+            "What is Zora AI able to learn?",
+        ]
+
+        for question in questions:
+            with self.subTest(question=question):
+                self.assertEqual(self.manager.search(question), expected)
+
     def test_unrelated_question_does_not_match_learned_answer(self):
         self.manager.update(
             "What can Zora AI learn?",
