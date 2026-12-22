@@ -33,6 +33,18 @@ class TestKnowledgeManager(unittest.TestCase):
             "Artificial Intelligence"
         )
 
+    def test_zora_identity_and_creator_answers(self):
+        self.assertEqual(
+            self.manager.search("What is Zora AI?"),
+            "Zora AI is an AI project created by Nayan Boro. "
+            "It can answer questions, learn new answers from users and "
+            "remember them."
+        )
+        self.assertEqual(
+            self.manager.search("Who created Zora AI?"),
+            "Zora AI was created by Nayan Boro."
+        )
+
     def test_similar_learned_question_matches(self):
         self.manager.update(
             "What can Zora AI learn from users?",
