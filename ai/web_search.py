@@ -127,7 +127,7 @@ class WebSearchAgent:
             candidate = snippet or title
             if not candidate:
                 continue
-            parts = re.split(r"(?<=[.!?])\\s+", candidate)
+            parts = re.split(r"(?<=[.!?])\s+", candidate)
             candidate = parts[0].strip()
             if len(candidate) > 240:
                 candidate = candidate[:237].rsplit(" ", 1)[0] + "..."
@@ -140,7 +140,7 @@ class WebSearchAgent:
 
         if not points:
             return "AI Summary: Search results found, but there were no readable snippets."
-        return "AI Summary:\\n" + "\\n".join(
+        return "AI Summary:\n" + "\n".join(
             "- " + point for point in points
         )
 
@@ -171,7 +171,7 @@ class WebSearchAgent:
                     lines.append(
                         "These are search snippets; open the links to verify details."
                     )
-                    return "\\n".join(lines)
+                    return "\n".join(lines)
                 errors.append(provider + " returned no results")
             except (URLError, HTTPError, TimeoutError, OSError, ValueError, ET.ParseError) as error:
                 errors.append(provider + " request failed")
