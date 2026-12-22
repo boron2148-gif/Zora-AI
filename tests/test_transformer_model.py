@@ -33,6 +33,22 @@ class TestTransformerModel(unittest.TestCase):
         )
         self.assertTrue(np.all(np.isfinite(output)))
 
+    def test_cached_encoder_matches_normal_forward(self):
+        self.model.eval()
+        encoded = self.model.encode_source(self.source)
+        cached_output = self.model.forward(
+            self.source, self.target, encoder_memory=encoded
+        )
+        normal_output = self.model.forward(self.source, self.target)
+        np.testing.assert_allclose(cached_output, normal_output, rtol=1e-6, atol=1e-6)
+
+    def test_cached_encoder_rejects_invalid_shape(self):
+        with self.assertRaises(ValueError):
+            self.model.forward(
+                self.source, self.target,
+                encoder_memory=np.zeros((2, 7))
+            )
+
     def test_eval_mode(self):
         self.model.eval()
 
