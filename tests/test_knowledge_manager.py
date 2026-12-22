@@ -33,6 +33,19 @@ class TestKnowledgeManager(unittest.TestCase):
             "Artificial Intelligence"
         )
 
+    def test_gravity_has_a_direct_knowledge_answer(self):
+        answer = self.manager.search("What is gravity?")
+        self.assertIn("force of attraction", answer)
+        self.assertIn("Earth's gravity", answer)
+
+    def test_gravity_accepts_define_and_explain_variants(self):
+        for question in ("Define gravity", "Explain gravity"):
+            with self.subTest(question=question):
+                self.assertIn(
+                    "force of attraction",
+                    self.manager.search(question)
+                )
+
     def test_zora_identity_and_creator_answers(self):
         self.assertEqual(
             self.manager.search("What is Zora AI?"),
