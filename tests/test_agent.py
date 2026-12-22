@@ -108,6 +108,33 @@ class TestAgentEngine(unittest.TestCase):
         self.assertIn("readable article paragraphs", answer)
         self.assertNotIn("Short headline snippet.", answer)
 
+    def test_google_news_result_resolves_to_publisher_url(self):
+        agent = WebSearchAgent()
+        result = {
+            "title": "A useful AI story",
+            "url": "https://news.google.com/rss/articles/example",
+        }
+        publisher_results = [{
+            "title": "A useful AI story",
+            "url": "https://publisher.example/story",
+            "snippet": "Publisher summary",
+        }]
+        with patch.object(agent, "_search_duckduckgo", return_value=publisher_results):
+            self.assertEqual(
+                agent._resolve_google_news_article_url(result),
+                "https://publisher.example/story",
+            )
+
+    def test_non_google_news_url_is_not_researched(self):
+        agent = WebSearchAgent()
+        result = {"title": "A useful story", "url": "https://publisher.example/story"}
+        with patch.object(agent, "_search_duckduckgo") as search:
+            self.assertEqual(
+                agent._resolve_google_news_article_url(result),
+                "https://publisher.example/story",
+            )
+        search.assert_not_called()
+
     def test_explain_falls_back_to_snippets_when_article_unavailable(self):
         agent = WebSearchAgent()
         results = [{
