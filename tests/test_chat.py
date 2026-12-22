@@ -59,7 +59,7 @@ class TestZoraChat(unittest.TestCase):
     def test_explain_artificial_intelligence_uses_local_knowledge(self):
         self.ai.set_language("English")
         answer = self.ai.reply("Explain artificial intelligence.")
-        self.assertIn("field of computer science", answer)
+        self.assertIn("science of creating computer systems", answer)
         self.assertIn("learning from data", answer)
         self.assertNotIn("Search source:", answer)
 
