@@ -3,7 +3,7 @@
 # Creator: Nayan Boro
 
 from ai.dataset import load_data
-from ai.config import AI_NAME, CREATOR, LANGUAGES, BASE_DIR
+from ai.config import AI_NAME, CREATOR, LANGUAGES, BASE_DIR, DATA_DIR
 from ai.persistent_memory import PersistentMemory
 from ai.context_manager import ContextManager
 from ai.generate import TextGenerator
@@ -30,10 +30,10 @@ class ZoraAI:
         self.current_language = "English"
 
         if memory_path is None:
-            memory_path = BASE_DIR / "data" / "chat_memory.json"
+            memory_path = DATA_DIR / "chat_memory.json"
 
         if learning_path is None:
-            learning_path = BASE_DIR / "data" / "learned_data.json"
+            learning_path = DATA_DIR / "learned_data.json"
 
         self.memory = PersistentMemory(file_path=memory_path)
 
