@@ -50,6 +50,10 @@ class TestAgentEngine(unittest.TestCase):
             "the latest OpenAI news in simple words"
         )
 
+    def test_general_explanation_does_not_trigger_web_search(self):
+        self.assertIsNone(self.agent.run("Explain artificial intelligence"))
+        self.searcher.explain.assert_not_called()
+
     def test_search_parser_extracts_result(self):
         html = (
             '<a class="result__a" href="https://example.com/story">Example Story</a>'
