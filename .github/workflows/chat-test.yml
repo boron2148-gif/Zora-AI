@@ -9,6 +9,7 @@ on:
     paths:
       - "ai/**"
       - "tests/**"
+      - "data/english_words.txt"
       - ".github/workflows/chat-test.yml"
 
 permissions:
@@ -36,4 +37,3 @@ jobs:
       - name: Run all tests
         run: |
           python -m unittest discover -s tests -v
-          
