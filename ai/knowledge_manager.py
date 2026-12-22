@@ -25,6 +25,18 @@ class KnowledgeManager:
             "AI stands for Artificial Intelligence. "
             "It enables computers to perform intelligent tasks."
         ),
+        "what is dna and what does it do": (
+            "DNA is a molecule that stores genetic instructions. It carries "
+            "the information living organisms need to grow, develop and function."
+        ),
+        "what does dna do": (
+            "DNA stores genetic instructions that guide the growth, development "
+            "and functioning of living organisms. It also carries inherited information."
+        ),
+        "explain dna": (
+            "DNA is a molecule that stores genetic instructions. It carries "
+            "the information living organisms need to grow, develop and function."
+        ),
         "what is gravity": (
             "Gravity is the force of attraction between objects that have "
             "mass. Earth's gravity pulls objects toward its centre and "
