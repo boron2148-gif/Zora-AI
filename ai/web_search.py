@@ -144,6 +144,37 @@ class WebSearchAgent:
             "- " + point for point in points
         )
 
+    def explain(self, query, limit=5):
+        """Explain current search findings in plain language using result snippets."""
+        results_text = self.search(query, limit=limit)
+        if not results_text.startswith("Web search results for:"):
+            return results_text
+
+        summary_lines = []
+        in_summary = False
+        for line in results_text.splitlines():
+            if line.startswith("AI Summary:"):
+                in_summary = True
+                continue
+            if in_summary and line.startswith("- "):
+                summary_lines.append(line[2:].strip())
+            elif in_summary and line and not line.startswith("- "):
+                break
+
+        if not summary_lines:
+            return (
+                "I found search results, but not enough readable information "
+                "to explain them. Please open a result or try another search."
+            )
+
+        explanation = "Simple explanation of " + str(query).strip() + ":\n"
+        explanation += "\n".join("- " + item for item in summary_lines)
+        explanation += (
+            "\n\nNote: This explanation is based on search-result snippets, "
+            "not a full reading of every article."
+        )
+        return explanation
+
     def search(self, query, limit=5):
         query = " ".join(str(query).split()).strip()
         if not query:
