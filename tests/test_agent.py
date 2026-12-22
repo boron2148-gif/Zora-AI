@@ -121,6 +121,17 @@ class TestAgentEngine(unittest.TestCase):
         self.assertIn("snippets only", answer)
         self.assertIn("Researchers announced a new AI research project.", answer)
 
+    def test_article_body_markup_fallback(self):
+        document = (
+            '<div itemprop="articleBody">'
+            + ("Publisher marked article text with useful details. " * 8)
+            + '</div>'
+        )
+        parser = __import__("ai.web_search", fromlist=["_ArticleBodyParser"])._ArticleBodyParser()
+        parser.feed(document)
+        self.assertGreaterEqual(len(parser.text()), 300)
+        self.assertIn("Publisher marked article text", parser.text())
+
     def test_jsonld_article_body_fallback(self):
         document = (
             '<script type="application/ld+json">'
