@@ -1,125 +1,137 @@
-
 # ZORA AI KNOWLEDGE MANAGER
 # Creator: Nayan Boro
 
+import json
 import re
+from pathlib import Path
+
 from ai.learning import LearningSystem
 
 
 class KnowledgeManager:
-
     KNOWLEDGE = {
         "what is artificial intelligence": (
-            "Artificial Intelligence (AI) is a branch of "
-            "computer science that develops systems capable "
-            "of performing tasks that normally require human "
-            "intelligence, such as learning, reasoning and "
+            "Artificial Intelligence (AI) is a branch of computer science "
+            "that develops systems capable of performing tasks that normally "
+            "require human intelligence, such as learning, reasoning and "
             "problem solving."
         ),
-
         "what is ai": (
             "AI stands for Artificial Intelligence. "
             "It enables computers to perform intelligent tasks."
         ),
-
         "what is your purpose": (
             "My purpose is to help people answer questions, "
             "learn new things and communicate in different languages."
         ),
-
-        "what is your name": (
-            "My name is Zora AI."
-        ),
-
-        "who created you": (
-            "I was created by Nayan Boro."
-        ),
-
-        "who is your creator": (
-            "My creator is Nayan Boro."
-        ),
-
+        "what is your name": "My name is Zora AI.",
+        "who created you": "I was created by Nayan Boro.",
+        "who is your creator": "My creator is Nayan Boro.",
         "who are you": (
             "I am Zora AI, an independent AI project "
             "created by Nayan Boro."
         ),
-
         "hello": "Hello! Welcome to Zora AI.",
         "hi": "Hi! How can I help you?",
         "good morning": "Good morning! How can I help you?",
         "thank you": "You're welcome!",
-
         "namaste": "Namaste! Main Zora AI hoon.",
         "tumhara naam kya hai": "Mera naam Zora AI hai.",
         "tumhe kisne banaya": "Mujhe Nayan Boro ne banaya hai.",
         "krtrim buddhi kya hai": (
-            "Artificial Intelligence ek technology hai "
-            "jo computers ko intelligent tasks karne mein "
-            "madad karti hai."
+            "Artificial Intelligence ek technology hai jo computers ko "
+            "intelligent tasks karne mein madad karti hai."
         ),
-
         "ang ma": "Ang Zora AI.",
     }
 
-    def __init__(self, learning=None):
-        if learning is None:
-            learning = LearningSystem()
-
-        self.learning = learning
+    def __init__(self, learning=None, file_path="data/knowledge_export.json"):
+        self.learning = learning if learning is not None else LearningSystem()
+        self.file_path = Path(file_path)
+        self._deleted_builtin = set()
 
     @staticmethod
     def normalize(text):
+        if not isinstance(text, str):
+            raise TypeError("Text must be a string")
         text = text.casefold().strip()
-        text = re.sub(r"[^\w\s]", "", text)
-        text = re.sub(r"\s+", " ", text)
-        return text
+        text = re.sub(r"[^\\w\\s]", "", text)
+        return re.sub(r"\\s+", " ", text)
 
     def search(self, question):
-        if not isinstance(question, str):
-            raise TypeError("Question must be a string")
-
         key = self.normalize(question)
-
-        if not key:
+        if not key or key in self._deleted_builtin:
             return None
-
-        # Exact knowledge match
-        answer = self.KNOWLEDGE.get(key)
-
-        if answer:
-            return answer
-
-        # Search user-taught knowledge
-        return self.learning.get_answer(key)
+        learned_answer = self.learning.get_answer(key)
+        if learned_answer is not None:
+            return learned_answer
+        return self.KNOWLEDGE.get(key)
 
     def update(self, question, answer):
-        if not isinstance(question, str):
-            raise TypeError("Question must be a string")
-
+        key = self.normalize(question)
+        if not key:
+            raise ValueError("Question and answer cannot be empty")
         if not isinstance(answer, str):
             raise TypeError("Answer must be a string")
-
-        question = self.normalize(question)
-
-        if not question or not answer.strip():
+        answer = answer.strip()
+        if not answer:
             raise ValueError("Question and answer cannot be empty")
-
-        return self.learning.learn(question, answer.strip())
+        self._deleted_builtin.discard(key)
+        return self.learning.learn(key, answer)
 
     def delete(self, question):
-        return self.learning.forget(
-            self.normalize(question)
-        )
+        key = self.normalize(question)
+        if not key:
+            return False
+        learned_deleted = self.learning.forget(key)
+        builtin_exists = key in self.KNOWLEDGE and key not in self._deleted_builtin
+        if builtin_exists:
+            self._deleted_builtin.add(key)
+        return bool(learned_deleted or builtin_exists)
 
     def get_all(self):
-        combined = dict(self.KNOWLEDGE)
-        combined.update(self.learning.get_all_knowledge())
-        return combined
+        return self.learning.get_all_knowledge()
 
     def get_statistics(self):
+        learned_count = len(self.learning)
         return {
-            "total_entries": len(self.get_all()),
+            "total_entries": learned_count,
             "built_in_entries": len(self.KNOWLEDGE),
-            "learned_entries": len(self.learning)
+            "learned_entries": learned_count,
         }
-        
+
+    def export_data(self, file_path=None):
+        destination = Path(file_path) if file_path is not None else self.file_path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with destination.open("w", encoding="utf-8") as file:
+            json.dump(self.get_all(), file, ensure_ascii=False, indent=2)
+        return True
+
+    def import_data(self, file_path, overwrite=False):
+        if not isinstance(overwrite, bool):
+            raise TypeError("overwrite must be a boolean")
+
+        with Path(file_path).open("r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        if not isinstance(data, dict):
+            raise ValueError("Import data must be a JSON object")
+
+        normalized_data = {}
+        for question, answer in data.items():
+            if not isinstance(question, str) or not isinstance(answer, str):
+                raise ValueError("Questions and answers must be strings")
+            key = self.normalize(question)
+            value = answer.strip()
+            if not key or not value:
+                raise ValueError("Questions and answers cannot be empty")
+            normalized_data[key] = value
+
+        if overwrite:
+            self.learning.clear()
+
+        for question, answer in normalized_data.items():
+            self.learning.learn(question, answer)
+            self._deleted_builtin.discard(question)
+
+        return len(normalized_data)
