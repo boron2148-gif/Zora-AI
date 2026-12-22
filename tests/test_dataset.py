@@ -1,7 +1,7 @@
 
 import unittest
 
-from ai.dataset import load_data
+from ai.dataset import load_data, prepare_tokenizer
 
 
 class TestZoraDataset(unittest.TestCase):
@@ -21,7 +21,7 @@ class TestZoraDataset(unittest.TestCase):
             {"English", "Hindi", "Bodo"}.issubset(languages)
         )
 
-    def test_required_fields(self):
+    def test_english_word_bank_is_included_in_vocabulary(self):\n        data = load_data()\n        tokenizer = prepare_tokenizer(data)\n\n        self.assertIn("beautiful", tokenizer.vocabulary)\n        self.assertIn("computer", tokenizer.vocabulary)\n        self.assertIn("knowledge", tokenizer.vocabulary)\n\n    def test_required_fields(self):
         data = load_data()
 
         for item in data:
