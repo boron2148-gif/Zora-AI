@@ -86,8 +86,13 @@ class ResponseRanker:
                 "score": self.score(query, response)
             })
 
+        # Prefer the shortest answer when scores tie; this makes an exact
+        # concise match rank above a longer answer with the same topic words.
         ranked.sort(
-            key=lambda item: item["score"],
+            key=lambda item: (
+                item["score"],
+                -len(self._content_tokens(item["response"]))
+            ),
             reverse=True
         )
 
