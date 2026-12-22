@@ -88,6 +88,49 @@ class TestAgentEngine(unittest.TestCase):
         self.assertIn("NASA announced a new space mission.", answer)
         self.assertIn("A telescope found a distant planet.", answer)
 
+
+    def test_explain_uses_readable_article_text(self):
+        agent = WebSearchAgent()
+        results = [{
+            "title": "AI research update",
+            "snippet": "Short headline snippet.",
+            "url": "https://example.com/article",
+        }]
+        article = (
+            "Researchers announced a new artificial intelligence system today. "
+            "The system helps scientists analyse large amounts of information "
+            "more quickly and carefully. The team said further testing is needed."
+        )
+        with patch.object(agent, "_get_search_results", return_value=("Bing News", results)), \
+             patch.object(agent, "_read_article", return_value=article):
+            answer = agent.explain("artificial intelligence research")
+        self.assertIn("Researchers announced a new artificial intelligence system", answer)
+        self.assertIn("readable article paragraphs", answer)
+        self.assertNotIn("Short headline snippet.", answer)
+
+    def test_explain_falls_back_to_snippets_when_article_unavailable(self):
+        agent = WebSearchAgent()
+        results = [{
+            "title": "AI research update",
+            "snippet": "Researchers announced a new AI research project.",
+            "url": "https://example.com/article",
+        }]
+        with patch.object(agent, "_get_search_results", return_value=("Google News", results)), \
+             patch.object(agent, "_read_article", return_value=""):
+            answer = agent.explain("AI research")
+        self.assertIn("snippets only", answer)
+        self.assertIn("Researchers announced a new AI research project.", answer)
+
+    def test_article_summary_splits_sentences(self):
+        article = (
+            "A new AI model was announced by researchers today. "
+            "The model can help analyse scientific data more efficiently. "
+            "Researchers say more evaluation is needed before wide use."
+        )
+        points = WebSearchAgent._summarize_article_text(article, "AI model")
+        self.assertEqual(len(points), 3)
+        self.assertIn("A new AI model was announced", points[0])
+
     def test_unsupported_request_returns_none(self):
         self.assertIsNone(self.agent.run("hello Zora"))
 
