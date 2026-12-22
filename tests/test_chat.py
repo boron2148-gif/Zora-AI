@@ -49,6 +49,13 @@ class TestZoraChat(unittest.TestCase):
         self.assertIn("two or more atoms", answer)
         self.assertNotIn("Machine learning", answer)
 
+    def test_dna_question_returns_a_relevant_answer(self):
+        self.ai.set_language("English")
+        answer = self.ai.reply("What is DNA and what does it do?")
+        self.assertIn("stores genetic instructions", answer)
+        self.assertIn("grow, develop and function", answer)
+        self.assertNotIn("triangle", answer.casefold())
+
     def test_greeting_matches_extra_spaces_and_punctuation(self):
         self.ai.set_language("English")
         self.assertEqual(
