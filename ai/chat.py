@@ -74,6 +74,65 @@ class ZoraAI:
     def learn(self, question, answer):
         return self.knowledge_manager.update(question, answer)
 
+    def _get_contextual_answer(self, question):
+        """Recall simple personal facts from recent conversation history."""
+        normalized = self._normalize_question(question)
+
+        fact_questions = {
+            "name": ("what is my name", "whats my name", "tell me my name"),
+            "favourite project": (
+                "what is my favourite project",
+                "what is my favorite project",
+                "tell me my favourite project",
+                "tell me my favorite project",
+            ),
+        }
+
+        for fact_name, question_variants in fact_questions.items():
+            if normalized in question_variants:
+                patterns = {
+                    "name": re.compile(
+                        r"\\bmy name is\\s+(.+?)[.!?]*$", re.IGNORECASE
+                    ),
+                    "favourite project": re.compile(
+                        r"\\bmy favou?rite project is\\s+(.+?)[.!?]*$",
+                        re.IGNORECASE,
+                    ),
+                }
+                for turn in reversed(self.memory.get_history()):
+                    user_text = turn.get("user", "")
+                    if not isinstance(user_text, str):
+                        continue
+                    match = patterns[fact_name].search(user_text.strip())
+                    if match:
+                        value = match.group(1).strip()
+                        if value:
+                            if fact_name == "name":
+                                return "Your name is " + value + "."
+                            return "Your favourite project is " + value + "."
+
+        return None
+
+    @staticmethod
+    def _get_personal_fact_acknowledgement(question):
+        """Respond naturally when a user shares a simple personal fact."""
+        patterns = (
+            (r"^my name is\\s+(.+?)[.!?]*$", "Nice to meet you, {}!"),
+            (
+                r"^my favou?rite project is\\s+(.+?)[.!?]*$",
+                "I'll remember that your favourite project is {}.",
+            ),
+        )
+        cleaned = question.strip()
+        for pattern, response in patterns:
+            match = re.match(pattern, cleaned, flags=re.IGNORECASE)
+            if match:
+                value = match.group(1).strip()
+                if value:
+                    return response.format(value)
+        return None
+
+
     def get_prompt_context(self, question):
         return self.context_manager.add_current_message(question)
 
@@ -228,27 +287,35 @@ class ZoraAI:
 
         answer = None
 
-        # 2. Exact dataset answers have highest priority.
-        try:
-            answer = self._get_exact_dataset_answer(original_question)
-        except (TypeError, ValueError, KeyError):
-            answer = None
+        # 2. Personal facts shared in the current conversation.
+        answer = self._get_personal_fact_acknowledgement(original_question)
 
-        # 3. Search learned and built-in knowledge before fuzzy matching.
+        # 3. Recall facts from recent conversation history.
+        if answer is None:
+            answer = self._get_contextual_answer(original_question)
+
+        # 4. Exact dataset answers have highest priority.
+        if answer is None:
+            try:
+                answer = self._get_exact_dataset_answer(original_question)
+            except (TypeError, ValueError, KeyError):
+                answer = None
+
+        # 5. Search learned and built-in knowledge before fuzzy matching.
         if answer is None:
             try:
                 answer = self.knowledge_manager.search(original_question)
             except (TypeError, ValueError):
                 answer = None
 
-        # 4. Use fuzzy dataset matching only for sufficiently close questions.
+        # 6. Use fuzzy dataset matching only for sufficiently close questions.
         if answer is None:
             try:
                 answer = self._get_dataset_answer(original_question)
             except (TypeError, ValueError, KeyError):
                 answer = None
 
-        # 5. Generate an answer
+        # 7. Generate an answer
         if answer is None and self.generator is not None:
             try:
                 prompt = self.get_prompt_context(original_question)
@@ -260,11 +327,11 @@ class ZoraAI:
             except Exception:
                 answer = None
 
-        # 6. Fallback
+        # 8. Fallback
         if answer is None:
             answer = "I am still learning. Please teach me!"
 
-        # 7. Save conversation
+        # 9. Save conversation
         self.memory.add_turn(
             original_question,
             answer
