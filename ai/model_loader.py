@@ -5,6 +5,13 @@ import numpy as np
 
 from ai.transformer_model import TransformerModel
 from ai.tokenizer import Tokenizer
+from ai.config import (
+    TRANSFORMER_DIMENSION,
+    TRANSFORMER_HEADS,
+    TRANSFORMER_HIDDEN_SIZE,
+    TRANSFORMER_LAYERS,
+    TRANSFORMER_MAX_LENGTH,
+)
 
 
 class ModelLoader:
@@ -51,11 +58,11 @@ class ModelLoader:
         # Recreate model with same architecture as train.py
         model = TransformerModel(
             vocab_size=vocab_size,
-            dimension=32,
-            num_heads=4,
-            hidden_size=64,
-            num_layers=1,
-            max_length=512,
+            dimension=TRANSFORMER_DIMENSION,
+            num_heads=TRANSFORMER_HEADS,
+            hidden_size=TRANSFORMER_HIDDEN_SIZE,
+            num_layers=TRANSFORMER_LAYERS,
+            max_length=TRANSFORMER_MAX_LENGTH,
             dropout_rate=0.1
         )
 
