@@ -36,6 +36,16 @@ class TestAgentEngine(unittest.TestCase):
         self.assertEqual(self.agent.run("find information about photosynthesis"), "Research results")
         self.searcher.search.assert_called_once_with("photosynthesis")
 
+    def test_explain_routes_to_plain_language_searcher(self):
+        self.searcher.explain.return_value = "Simple explanation"
+        self.assertEqual(
+            self.agent.run("Explain the latest OpenAI news in simple words."),
+            "Simple explanation",
+        )
+        self.searcher.explain.assert_called_once_with(
+            "the latest OpenAI news in simple words"
+        )
+
     def test_search_parser_extracts_result(self):
         html = (
             '<a class="result__a" href="https://example.com/story">Example Story</a>'
