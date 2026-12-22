@@ -6,9 +6,14 @@ import re
 from pathlib import Path
 
 from ai.learning import LearningSystem
+from ai.response_ranker import ResponseRanker
 
 
 class KnowledgeManager:
+    FUZZY_MATCH_THRESHOLD = 0.82
+    AMBIGUITY_MARGIN = 0.08
+    MIN_QUERY_WORDS = 3
+
     KNOWLEDGE = {
         "what is artificial intelligence": (
             "Artificial Intelligence (AI) is a branch of computer science "
@@ -49,23 +54,55 @@ class KnowledgeManager:
         self.learning = learning if learning is not None else LearningSystem()
         self.file_path = Path(file_path)
         self._deleted_builtin = set()
+        self.response_ranker = ResponseRanker()
 
     @staticmethod
     def normalize(text):
         if not isinstance(text, str):
             raise TypeError("Text must be a string")
         text = text.casefold().strip()
-        text = re.sub(r"[^\w\s]", "", text)
-        return re.sub(r"\s+", " ", text)
+        text = re.sub(r"[^\\w\\s]", "", text)
+        return re.sub(r"\\s+", " ", text)
 
     def search(self, question):
         key = self.normalize(question)
-        if not key or key in self._deleted_builtin:
+        if not key:
             return None
-        learned_answer = self.learning.get_answer(key)
-        if learned_answer is not None:
-            return learned_answer
-        return self.KNOWLEDGE.get(key)
+
+        # Exact learned and built-in answers always take priority.
+        learned = self.learning.get_answer(key)
+        if learned is not None:
+            return learned
+
+        if key in self.KNOWLEDGE and key not in self._deleted_builtin:
+            return self.KNOWLEDGE[key]
+
+        # Fuzzy matching is deliberately conservative. Very short queries
+        # and ambiguous matches are rejected to avoid unrelated answers.
+        if len(self.response_ranker.tokenize(key)) < self.MIN_QUERY_WORDS:
+            return None
+
+        candidates = {
+            question_key: answer
+            for question_key, answer in self.KNOWLEDGE.items()
+            if question_key not in self._deleted_builtin
+        }
+        candidates.update(self.learning.get_all_knowledge())
+
+        if not candidates:
+            return None
+
+        ranked = self.response_ranker.rank(key, list(candidates.keys()))
+        if not ranked or ranked[0]["score"] < self.FUZZY_MATCH_THRESHOLD:
+            return None
+
+        if (
+            len(ranked) > 1
+            and ranked[0]["score"] - ranked[1]["score"] < self.AMBIGUITY_MARGIN
+        ):
+            return None
+
+        return candidates.get(ranked[0]["response"])
 
     def update(self, question, answer):
         key = self.normalize(question)
