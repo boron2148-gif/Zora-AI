@@ -121,6 +121,18 @@ class TestAgentEngine(unittest.TestCase):
         self.assertIn("snippets only", answer)
         self.assertIn("Researchers announced a new AI research project.", answer)
 
+    def test_article_container_markup_fallback(self):
+        from ai.web_search import _ArticleContainerParser
+        document = (
+            '<div class="story-body">'
+            + ("Publisher story content in nested containers. " * 8)
+            + '</div>'
+        )
+        parser = _ArticleContainerParser()
+        parser.feed(document)
+        self.assertGreaterEqual(len(parser.text()), 300)
+        self.assertIn("Publisher story content", parser.text())
+
     def test_article_body_markup_fallback(self):
         document = (
             '<div itemprop="articleBody">'
