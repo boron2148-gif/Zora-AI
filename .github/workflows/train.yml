@@ -2,6 +2,12 @@
 name: Zora AI Training
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/train.jsonl'
+      - 'ai/**'
+      - '.github/workflows/train.yml'
   workflow_dispatch:
 
 permissions:
