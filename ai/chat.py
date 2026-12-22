@@ -201,6 +201,22 @@ class ZoraAI:
 
         return None
 
+    @staticmethod
+    def _is_usable_generated_answer(answer):
+        """Reject collapsed or fragmentary model output such as 'who' or 'i'."""
+        if not isinstance(answer, str):
+            return False
+
+        cleaned = answer.strip()
+        if not cleaned:
+            return False
+
+        words = re.findall(r"\w+", cleaned, flags=re.UNICODE)
+
+        # Very short one-word generations are usually decoding failures.
+        # Exact dataset and learned answers are checked before generation.
+        return len(words) >= 2
+
     def reply(self, question):
         if not isinstance(question, str) or not question.strip():
             return "Please enter a question."
@@ -238,7 +254,7 @@ class ZoraAI:
                 prompt = self.get_prompt_context(original_question)
                 generated = self.generator.generate(prompt)
 
-                if isinstance(generated, str) and generated.strip():
+                if self._is_usable_generated_answer(generated):
                     answer = generated.strip()
 
             except Exception:
