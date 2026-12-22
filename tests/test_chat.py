@@ -121,6 +121,40 @@ class TestZoraChat(unittest.TestCase):
             self.assertIn("Zora: Generated response.", generator.prompts[1])
             self.assertIn("User: Can you explain that more?", generator.prompts[1])
 
+    def test_fragmentary_generator_output_is_rejected(self):
+        class FragmentGenerator:
+            def generate(self, prompt):
+                return "who"
+
+        with tempfile.TemporaryDirectory() as directory:
+            ai = ZoraAI(
+                generator=FragmentGenerator(),
+                learning_path=Path(directory) / "learned_data.json",
+                memory_path=Path(directory) / "chat_memory.json"
+            )
+
+            self.assertEqual(
+                ai.reply("Tell me an unusual fact."),
+                "I am still learning. Please teach me!"
+            )
+
+    def test_valid_multiword_generator_output_is_kept(self):
+        class ValidGenerator:
+            def generate(self, prompt):
+                return "Generated response."
+
+        with tempfile.TemporaryDirectory() as directory:
+            ai = ZoraAI(
+                generator=ValidGenerator(),
+                learning_path=Path(directory) / "learned_data.json",
+                memory_path=Path(directory) / "chat_memory.json"
+            )
+
+            self.assertEqual(
+                ai.reply("Tell me an unusual fact."),
+                "Generated response."
+            )
+
     def test_empty_question(self):
         self.assertEqual(
             self.ai.reply(""),
