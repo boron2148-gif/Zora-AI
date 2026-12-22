@@ -91,7 +91,7 @@ class ResponseRanker:
         ranked.sort(
             key=lambda item: (
                 item["score"],
-                -len(self._content_tokens(item["response"]))
+                -len(self.tokenize(item["response"]))
             ),
             reverse=True
         )
