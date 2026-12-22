@@ -15,7 +15,7 @@ from ai.intent_detector import IntentDetector
 
 class ZoraAI:
 
-    MIN_MATCH_SCORE = 0.70
+    MIN_MATCH_SCORE = 0.60
 
     def __init__(
         self,
@@ -107,6 +107,16 @@ class ZoraAI:
         if not normalized:
             return None
 
+        # Exact match first, before fuzzy ranking.
+        for item in self.data:
+            if (
+                isinstance(item, dict)
+                and item.get("language") == self.current_language
+                and isinstance(item.get("question"), str)
+                and isinstance(item.get("answer"), str)
+                and item["question"].strip().casefold() == normalized
+            ):
+                return item["answer"]
         candidates = [
             item for item in self.data
             if isinstance(item, dict)
