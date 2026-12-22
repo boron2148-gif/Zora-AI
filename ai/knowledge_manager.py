@@ -25,6 +25,19 @@ class KnowledgeManager:
             "AI stands for Artificial Intelligence. "
             "It enables computers to perform intelligent tasks."
         ),
+        "what is gravity": (
+            "Gravity is the force of attraction between objects that have "
+            "mass. Earth's gravity pulls objects toward its centre and "
+            "keeps the Moon in orbit around Earth."
+        ),
+        "define gravity": (
+            "Gravity is the force of attraction between objects that have "
+            "mass. Earth's gravity pulls objects toward its centre."
+        ),
+        "explain gravity": (
+            "Gravity is the force of attraction between objects that have "
+            "mass. Earth's gravity pulls objects toward its centre."
+        ),
         "what is zora ai": (
             "Zora AI is an AI project created by Nayan Boro. "
             "It can answer questions, learn new answers from users and "
