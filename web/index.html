@@ -114,6 +114,16 @@
       border-radius: 16px;
     }
 
+    #languageSelect {
+      max-width: 112px;
+      border: 1px solid #383844;
+      border-radius: 10px;
+      padding: 0 8px;
+      background: #25252f;
+      color: white;
+      font-size: 14px;
+    }
+
     #messageInput {
       flex: 1;
       min-width: 0;
@@ -185,6 +195,12 @@
     </section>
 
     <div class="input-area">
+      <select id="languageSelect" aria-label="Choose language">
+        <option value="Auto">Auto</option>
+        <option value="English">English</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Bodo">Bodo</option>
+      </select>
       <input
         id="messageInput"
         type="text"
@@ -202,6 +218,7 @@
   <script>
     const chat = document.getElementById("chat");
     const input = document.getElementById("messageInput");
+    const languageSelect = document.getElementById("languageSelect");
     const send = document.getElementById("sendButton");
     const welcome = document.getElementById("welcome");
 
@@ -242,7 +259,7 @@
           },
           body: JSON.stringify({
             message: text,
-            language: "English"
+            language: languageSelect.value
           })
         });
 
