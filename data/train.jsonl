@@ -64,3 +64,49 @@
 {"language":"Bodo","input":"Hello","output":"Khulumbai"}
 {"language":"Bodo","input":"Swr","output":"Who"}
 {"language":"Bodo","input":"No","output":"Nonga"}
+{"language":"English","input":"What is gravity?","output":"Gravity is the force of attraction between objects that have mass. Earth's gravity pulls objects toward its centre and keeps the Moon in orbit around Earth."}
+{"language":"English","input":"What is the solar system?","output":"The solar system is the Sun and all the objects held by its gravity, including eight planets, dwarf planets, moons, asteroids and comets."}
+{"language":"English","input":"Why is the sky blue?","output":"The sky looks blue because air molecules scatter shorter blue wavelengths of sunlight more strongly than longer red wavelengths."}
+{"language":"English","input":"What is the water cycle?","output":"The water cycle is the continuous movement of water through evaporation, condensation, precipitation and collection."}
+{"language":"English","input":"What is an atom?","output":"An atom is the basic unit of a chemical element. It has a nucleus containing protons and usually neutrons, with electrons around it."}
+{"language":"English","input":"What is a molecule?","output":"A molecule is a group of two or more atoms held together by chemical bonds."}
+{"language":"English","input":"What is photosynthesis?","output":"Photosynthesis is the process in which plants use light energy to turn water and carbon dioxide into sugars, releasing oxygen."}
+{"language":"English","input":"What is respiration in living things?","output":"Cellular respiration is the process cells use to release usable energy from food molecules, often using oxygen."}
+{"language":"English","input":"What is DNA?","output":"DNA is a molecule that stores genetic instructions used in the growth, development and functioning of living organisms."}
+{"language":"English","input":"What is a cell?","output":"A cell is the smallest basic unit of life. Living organisms are made of one or more cells."}
+{"language":"English","input":"What is an ecosystem?","output":"An ecosystem is a community of living organisms interacting with each other and with non-living parts of their environment."}
+{"language":"English","input":"What is biodiversity?","output":"Biodiversity is the variety of living things in an area or on Earth, including diversity of species, genes and ecosystems."}
+{"language":"English","input":"What is climate change?","output":"Climate change is a long-term change in Earth's temperatures and weather patterns. Recent global warming is mainly driven by human greenhouse gas emissions."}
+{"language":"English","input":"What is renewable energy?","output":"Renewable energy comes from sources that are naturally replenished, such as sunlight, wind and flowing water."}
+{"language":"English","input":"What is electricity?","output":"Electricity is associated with electric charges. Electric current is the flow of charge through a material or circuit."}
+{"language":"English","input":"What is a magnet?","output":"A magnet produces a magnetic field and attracts certain materials, such as iron. Magnets also exert forces on other magnets."}
+{"language":"English","input":"What is sound?","output":"Sound is a vibration that travels through a medium such as air, water or solids as a wave."}
+{"language":"English","input":"What is light?","output":"Light is electromagnetic radiation that can be detected by the human eye. It can travel through a vacuum."}
+{"language":"English","input":"What is the boiling point of water?","output":"At standard atmospheric pressure, pure water boils at about 100 degrees Celsius."}
+{"language":"English","input":"What is the freezing point of water?","output":"At standard atmospheric pressure, pure water freezes at 0 degrees Celsius."}
+{"language":"English","input":"What is the largest planet in our solar system?","output":"Jupiter is the largest planet in our solar system."}
+{"language":"English","input":"Which planet is known as the Red Planet?","output":"Mars is often called the Red Planet because iron-rich minerals in its surface dust give it a reddish colour."}
+{"language":"English","input":"What is the closest star to Earth?","output":"The Sun is the closest star to Earth."}
+{"language":"English","input":"What causes day and night?","output":"Day and night happen because Earth rotates on its axis. The side facing the Sun has day, while the opposite side has night."}
+{"language":"English","input":"What causes seasons?","output":"Seasons are mainly caused by Earth's tilted axis as Earth travels around the Sun. The tilt changes the angle and duration of sunlight during the year."}
+{"language":"English","input":"What is a continent?","output":"A continent is one of Earth's large landmasses. A common model identifies seven continents."}
+{"language":"English","input":"What is the capital of India?","output":"New Delhi is the capital of India."}
+{"language":"English","input":"What is the currency of India?","output":"The Indian rupee, written as INR or ₹, is the currency of India."}
+{"language":"English","input":"How many sides does a triangle have?","output":"A triangle has three sides and three angles."}
+{"language":"English","input":"What is the sum of angles in a triangle?","output":"The interior angles of a plane triangle add up to 180 degrees."}
+{"language":"English","input":"What is a prime number?","output":"A prime number is a whole number greater than 1 that has exactly two positive factors: 1 and itself."}
+{"language":"English","input":"What is a fraction?","output":"A fraction represents part of a whole and is written with a numerator above a denominator."}
+{"language":"English","input":"What is an adjective?","output":"An adjective is a word that describes or gives more information about a noun or pronoun."}
+{"language":"English","input":"What is a verb?","output":"A verb expresses an action, occurrence or state of being."}
+{"language":"English","input":"What is a noun?","output":"A noun is a word used to name a person, place, thing or idea."}
+{"language":"English","input":"What is a synonym?","output":"A synonym is a word that has the same or a similar meaning as another word."}
+{"language":"English","input":"What is an antonym?","output":"An antonym is a word with the opposite meaning of another word."}
+{"language":"English","input":"What is a database?","output":"A database is an organized collection of information that can be stored, searched and updated."}
+{"language":"English","input":"What is an operating system?","output":"An operating system manages a computer or phone's hardware and software resources and provides services for applications."}
+{"language":"English","input":"What is cybersecurity?","output":"Cybersecurity is the practice of protecting devices, networks and information from unauthorized access, damage and disruption."}
+{"language":"English","input":"What is cloud computing?","output":"Cloud computing provides computing services such as storage and processing over a network, usually the internet."}
+{"language":"English","input":"What is an API?","output":"An API is a set of rules that lets software programs communicate and exchange information."}
+{"language":"English","input":"What is an open-source project?","output":"An open-source project makes its source code available under a licence that allows people to inspect, use and often modify or share it."}
+{"language":"English","input":"What is a hypothesis?","output":"A hypothesis is a testable proposed explanation or prediction that can be investigated through observations or experiments."}
+{"language":"English","input":"What is the scientific method?","output":"The scientific method is a systematic approach to investigating questions using observations, testable ideas, experiments, analysis and evidence-based conclusions."}
+{"language":"English","input":"Why should we protect forests?","output":"Forests provide habitats, store carbon, help regulate water cycles, protect soil and support the livelihoods of many communities."}
