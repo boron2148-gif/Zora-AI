@@ -119,7 +119,7 @@ class ZoraAI:
                 and item.get("language") in LANGUAGES
                 and isinstance(item.get("question"), str)
                 and isinstance(item.get("answer"), str)
-                and item["question"].strip().casefold() == normalized
+                and self._normalize_question(item["question"]) == normalized
             )
         ]
 
