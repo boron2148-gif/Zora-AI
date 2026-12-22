@@ -17,7 +17,7 @@ class PersonalMemory:
     @staticmethod
     def _normalize_key(value):
         value = value.casefold().strip()
-        value = re.sub(r"[^\\w\\s]", " ", value)
+        value = re.sub(r"[^\w\s]", " ", value)
         value = " ".join(value.split())
         if value.startswith("favorite "):
             value = "favourite " + value[len("favorite "):]
@@ -53,7 +53,7 @@ class PersonalMemory:
         if not isinstance(message, str):
             return None
         match = re.match(
-            r"^my\\s+([a-z][a-z0-9 _'-]{0,39}?)\\s+is\\s+(.{1,100}?)[.!?]*$",
+            r"^my\s+([a-z][a-z0-9 _'-]{0,39}?)\s+is\s+(.{1,100}?)[.!?]*$",
             message.strip(),
             flags=re.IGNORECASE
         )
@@ -72,7 +72,7 @@ class PersonalMemory:
             return None
         cleaned = question.strip().casefold().rstrip("?!., ")
         match = re.match(
-            r"^(?:what is|what's|tell me) my (.+?)(?:\\?)?$",
+            r"^(?:what is|what's|tell me) my (.+?)$",
             cleaned
         )
         if not match:
