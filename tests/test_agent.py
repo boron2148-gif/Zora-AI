@@ -55,6 +55,18 @@ class TestAgentEngine(unittest.TestCase):
         self.assertIn("Search source: Bing News", answer)
         self.assertIn("Space update", answer)
 
+    def test_search_includes_ai_summary(self):
+        agent = WebSearchAgent()
+        results = [
+            {"title": "Space update", "snippet": "NASA announced a new space mission. More details follow.", "url": "https://example.com/1"},
+            {"title": "Second update", "snippet": "A telescope found a distant planet.", "url": "https://example.com/2"},
+        ]
+        with patch.object(agent, "_search_duckduckgo", return_value=results):
+            answer = agent.search("space news")
+        self.assertIn("AI Summary:", answer)
+        self.assertIn("NASA announced a new space mission.", answer)
+        self.assertIn("A telescope found a distant planet.", answer)
+
     def test_unsupported_request_returns_none(self):
         self.assertIsNone(self.agent.run("hello Zora"))
 
