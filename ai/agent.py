@@ -1,20 +1,20 @@
-"""Safe, local tool-using agent engine for Zora AI.
-
-Version 1 deliberately supports a small allowlist of deterministic tools.
-It does not execute arbitrary Python, shell commands, or external actions.
-"""
+"""Safe tool router for Zora AI."""
 import ast
 import operator
 import re
+
+from ai.web_search import WebSearchAgent
 
 
 class AgentEngine:
     """Routes supported requests to safe built-in tools."""
 
-    def __init__(self):
+    def __init__(self, web_searcher=None):
+        self.web_searcher = web_searcher or WebSearchAgent()
         self.tools = {
             "calculator": self._calculate,
             "task_planner": self._make_plan,
+            "web_search": self.web_searcher.search,
         }
 
     @staticmethod
@@ -82,6 +82,12 @@ class AgentEngine:
         text = message.strip()
         if not text:
             return None
+
+        search_match = re.match(
+            r"^(?:search for|search|look up)\s+(.+)$", text, re.IGNORECASE
+        )
+        if search_match:
+            return self.tools["web_search"](search_match.group(1))
 
         calc_match = re.match(
             r"^(?:calculate|compute|solve)\s+(.+)$", text, re.IGNORECASE
