@@ -296,6 +296,41 @@ class WebSearchAgent:
                     )
         return " ".join(bodies)[:12_000]
 
+    def _resolve_google_news_article_url(self, result):
+        """Find a publisher URL when Google News supplies an aggregator link.
+
+        Google News RSS links sometimes cannot be fetched directly by lightweight
+        clients. Search the exact headline for a publisher result instead of
+        repeatedly trying the aggregator URL.
+        """
+        original_url = result.get("url", "")
+        host = (urlparse(original_url).hostname or "").casefold()
+        if host not in {"news.google.com", "www.news.google.com"}:
+            return original_url
+
+        title = " ".join(str(result.get("title", "")).split()).strip()
+        if not title:
+            return original_url
+
+        for search_method in (self._search_duckduckgo, self._search_bing_news):
+            try:
+                candidates = search_method(title, 5)
+            except (URLError, HTTPError, TimeoutError, OSError, ValueError, ET.ParseError):
+                continue
+            for candidate in candidates:
+                candidate_url = candidate.get("url", "")
+                candidate_host = (urlparse(candidate_url).hostname or "").casefold()
+                if (
+                    candidate_url
+                    and candidate_host not in {
+                        "news.google.com", "www.google.com", "google.com",
+                        "bing.com", "www.bing.com", "duckduckgo.com",
+                        "html.duckduckgo.com",
+                    }
+                ):
+                    return candidate_url
+        return original_url
+
     def _read_article(self, url):
         """Fetch a small public HTML page, following only safe public redirects."""
         if not self._is_public_article_url(url):
@@ -445,7 +480,8 @@ class WebSearchAgent:
         articles_read = 0
         for result in results[:3]:
             title = html.unescape(result.get("title", "")).strip()
-            article_text = self._read_article(result.get("url", ""))
+            article_url = self._resolve_google_news_article_url(result)
+            article_text = self._read_article(article_url)
             if not article_text:
                 continue
             points = self._summarize_article_text(article_text, query, max_points=2)
