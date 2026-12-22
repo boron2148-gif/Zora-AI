@@ -252,34 +252,48 @@ class WebSearchAgent:
         )
 
     def explain(self, query, limit=5):
-        """Explain current search findings in plain language using result snippets."""
+        """Explain search findings using snippets and any readable article text."""
         results_text = self.search(query, limit=limit)
         if not results_text.startswith("Web search results for:"):
             return results_text
 
         summary_lines = []
+        article_lines = []
         in_summary = False
+        in_articles = False
         for line in results_text.splitlines():
             if line.startswith("AI Summary:"):
                 in_summary = True
                 continue
+            if line.startswith("Readable article text:"):
+                in_summary = False
+                in_articles = True
+                continue
             if in_summary and line.startswith("- "):
                 summary_lines.append(line[2:].strip())
             elif in_summary and line and not line.startswith("- "):
-                break
+                in_summary = False
+            if in_articles and line.strip() and not line.startswith("Check publisher"):
+                if line.startswith("- "):
+                    continue
+                article_lines.append(line.strip())
 
-        if not summary_lines:
+        if not summary_lines and not article_lines:
             return (
                 "I found search results, but not enough readable information "
                 "to explain them. Please open a result or try another search."
             )
 
-        explanation = "Simple explanation of " + str(query).strip() + ":\n"
-        explanation += "\n".join("- " + item for item in summary_lines)
-        explanation += (
-            "\n\nNote: This explanation is based on search-result snippets, "
-            "not a full reading of every article."
-        )
+        explanation = "Simple explanation of " + str(query).strip() + ":\\n"
+        if article_lines:
+            explanation += "What the articles say (short extracts):\\n"
+            explanation += "\\n".join("- " + item[:500] for item in article_lines[:2])
+        else:
+            explanation += "\\n".join("- " + item for item in summary_lines)
+            explanation += (
+                "\\n\\nNote: This is based on search-result snippets, "
+                "not full article text."
+            )
         return explanation
 
     def search(self, query, limit=5):
