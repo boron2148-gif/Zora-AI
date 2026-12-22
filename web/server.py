@@ -120,8 +120,11 @@ def chat():
     try:
         message = message.strip()
 
-        # Website memory commands.
-        if message.casefold() == "history":
+        # Website memory commands. Accept common spelling variations.
+        command = message.casefold().strip().rstrip("?!.,")
+        history_commands = {"history", "histry", "histroy", "histori"}
+
+        if command in history_commands:
             context = ai.get_context()
             return jsonify({
                 "reply": context or "No conversation history yet.",
