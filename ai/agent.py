@@ -83,11 +83,14 @@ class AgentEngine:
         if not text:
             return None
 
-        search_match = re.match(
-            r"^(?:search for|search|look up)\s+(.+)$", text, re.IGNORECASE
+        search_patterns = (
+            r"^(?:search for|search|look up|research)\\s+(.+)$",
+            r"^(?:find information about|find out about|tell me the latest about)\\s+(.+)$",
         )
-        if search_match:
-            return self.tools["web_search"](search_match.group(1))
+        for pattern in search_patterns:
+            search_match = re.match(pattern, text, re.IGNORECASE)
+            if search_match:
+                return self.tools["web_search"](search_match.group(1))
 
         calc_match = re.match(
             r"^(?:calculate|compute|solve)\s+(.+)$", text, re.IGNORECASE
