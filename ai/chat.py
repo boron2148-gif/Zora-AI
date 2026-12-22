@@ -87,7 +87,7 @@ class ZoraAI:
             raise TypeError("Question must be a string")
 
         normalized = question.casefold().strip()
-        normalized = re.sub(r"[^\\w\\s]", " ", normalized, flags=re.UNICODE)
+        normalized = re.sub(r"[^\w\s]", " ", normalized, flags=re.UNICODE)
         return " ".join(normalized.split())
 
     def _get_exact_dataset_answer(self, question):
