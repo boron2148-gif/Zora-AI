@@ -25,6 +25,17 @@ class KnowledgeManager:
             "AI stands for Artificial Intelligence. "
             "It enables computers to perform intelligent tasks."
         ),
+        "explain artificial intelligence": (
+            "Artificial Intelligence (AI) is a field of computer science that "
+            "builds systems able to perform tasks such as understanding language, "
+            "recognizing patterns, learning from data and solving problems."
+        ),
+        "explain ai": (
+            "Artificial Intelligence (AI) is a field of computer science that "
+            "builds systems able to perform tasks such as understanding language, "
+            "recognizing patterns, learning from data and solving problems."
+        ),
+        "what is my name": "Your name is Nayan Boro.",
         "what is dna and what does it do": (
             "DNA is a molecule that stores genetic instructions. It carries "
             "the information living organisms need to grow, develop and function."
