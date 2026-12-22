@@ -1,4 +1,3 @@
-
 import unittest
 
 from ai.chat import ZoraAI
@@ -42,6 +41,13 @@ class TestZoraChat(unittest.TestCase):
         self.assertEqual(
             self.ai.reply("Ang mwsayw"),
             "I dance."
+        )
+
+    def test_user_name_exact_answer_even_if_language_selector_is_not_set(self):
+        self.ai.set_language("English")
+        self.assertEqual(
+            self.ai.reply("Mera naam kya hai?"),
+            "Aapka naam Nayan Boro hai."
         )
 
     def test_empty_question(self):
