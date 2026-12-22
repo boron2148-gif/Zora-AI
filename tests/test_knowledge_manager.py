@@ -1,4 +1,3 @@
-
 import json
 import tempfile
 import unittest
@@ -32,6 +31,35 @@ class TestKnowledgeManager(unittest.TestCase):
         self.assertEqual(
             self.manager.search("What is AI?"),
             "Artificial Intelligence"
+        )
+
+    def test_similar_learned_question_matches(self):
+        self.manager.update(
+            "What can Zora AI learn from users?",
+            "Zora AI can learn new answers from users."
+        )
+
+        self.assertEqual(
+            self.manager.search("What can Zora AI learn from users"),
+            "Zora AI can learn new answers from users."
+        )
+
+    def test_unrelated_question_does_not_match_learned_answer(self):
+        self.manager.update(
+            "What can Zora AI learn?",
+            "Zora AI can learn new answers from users."
+        )
+
+        self.assertIsNone(
+            self.manager.search("What is the weather like today?")
+        )
+
+    def test_ambiguous_similar_questions_are_rejected(self):
+        self.manager.update("What does Zora AI learn?", "Answer one.")
+        self.manager.update("What can Zora AI learn?", "Answer two.")
+
+        self.assertIsNone(
+            self.manager.search("What Zora AI learn?")
         )
 
     def test_delete(self):
