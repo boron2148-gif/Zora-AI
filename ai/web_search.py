@@ -114,6 +114,31 @@ class WebSearchAgent:
                 break
         return results
 
+    def _search_google_news(self, query, limit):
+        """Use Google News RSS as an additional no-key fallback."""
+        url = (
+            "https://news.google.com/rss/search?q="
+            + quote_plus(query)
+            + "&hl=en-IN&gl=IN&ceid=IN:en"
+        )
+        raw = self._request(url)
+        root = ET.fromstring(raw)
+        results = []
+        for item in root.findall(".//item"):
+            title = (item.findtext("title") or "").strip()
+            link = (item.findtext("link") or "").strip()
+            description = (item.findtext("description") or "").strip()
+            parsed = urlparse(link)
+            if title and parsed.scheme in ("http", "https") and parsed.netloc:
+                results.append({
+                    "title": title,
+                    "url": link,
+                    "snippet": description,
+                })
+            if len(results) >= limit:
+                break
+        return results
+
     @staticmethod
     def _summarize_results(results, max_points=3):
         """Create a short extractive summary from search-result snippets."""
@@ -187,6 +212,7 @@ class WebSearchAgent:
         for provider, search_method in (
             ("DuckDuckGo", self._search_duckduckgo),
             ("Bing News", self._search_bing_news),
+            ("Google News", self._search_google_news),
         ):
             try:
                 results = search_method(query, limit)
