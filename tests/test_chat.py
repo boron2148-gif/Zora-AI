@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from ai.chat import ZoraAI
 
@@ -56,6 +58,43 @@ class TestZoraChat(unittest.TestCase):
             self.ai.reply("Mera naam kya hai?"),
             "Aapka naam Nayan Boro hai."
         )
+
+    def test_learned_answer_is_used_by_reply(self):
+        with tempfile.TemporaryDirectory() as directory:
+            learning_path = Path(directory) / "learned_data.json"
+            memory_path = Path(directory) / "chat_memory.json"
+            ai = ZoraAI(
+                learning_path=learning_path,
+                memory_path=memory_path
+            )
+
+            ai.learn("What is Zora's new skill?", "It can learn new answers.")
+
+            self.assertEqual(
+                ai.reply("WHAT IS ZORA'S NEW SKILL!!!"),
+                "It can learn new answers."
+            )
+
+    def test_learned_answer_persists_between_instances(self):
+        with tempfile.TemporaryDirectory() as directory:
+            learning_path = Path(directory) / "learned_data.json"
+            memory_path = Path(directory) / "chat_memory.json"
+
+            first_ai = ZoraAI(
+                learning_path=learning_path,
+                memory_path=memory_path
+            )
+            first_ai.learn("Who taught Zora this fact?", "Nayan Boro")
+
+            second_ai = ZoraAI(
+                learning_path=learning_path,
+                memory_path=memory_path
+            )
+
+            self.assertEqual(
+                second_ai.reply("WHO TAUGHT ZORA THIS FACT???"),
+                "Nayan Boro"
+            )
 
     def test_empty_question(self):
         self.assertEqual(
