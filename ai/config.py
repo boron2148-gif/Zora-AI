@@ -2,6 +2,7 @@
 # Zora AI Configuration
 # Creator: Nayan Boro
 
+import os
 from pathlib import Path
 
 AI_NAME = "Zora AI"
@@ -16,7 +17,7 @@ LANGUAGES = [
 ]
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
+DATA_DIR = Path(os.environ.get("ZORA_DATA_DIR", BASE_DIR / "data")).expanduser()
 
 DATASET_PATH = DATA_DIR / "train.jsonl"
 VOCABULARY_PATH = DATA_DIR / "vocabulary.json"
