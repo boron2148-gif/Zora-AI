@@ -15,6 +15,7 @@ class AgentEngine:
             "calculator": self._calculate,
             "task_planner": self._make_plan,
             "web_search": self.web_searcher.search,
+            "web_explain": self.web_searcher.explain,
         }
 
     @staticmethod
@@ -82,6 +83,15 @@ class AgentEngine:
         text = message.strip()
         if not text:
             return None
+
+        explain_match = re.match(
+            r"^(?:explain|summarize|summarise)\s+(.+)$",
+            text, re.IGNORECASE
+        )
+        if explain_match:
+            topic = explain_match.group(1).strip().rstrip(" .!?")
+            if topic:
+                return self.tools["web_explain"](topic)
 
         search_patterns = (
             r"^(?:search for|search|look up|research)\s+(.+)$",
