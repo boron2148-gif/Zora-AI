@@ -1,8 +1,8 @@
-
 # ZORA AI LEARNING SYSTEM
 # Creator: Nayan Boro
 
 import json
+import re
 from pathlib import Path
 
 
@@ -12,6 +12,15 @@ class LearningSystem:
         self.file_path = Path(file_path)
         self.knowledge = {}
         self.load()
+
+    @staticmethod
+    def normalize_question(question):
+        if not isinstance(question, str):
+            raise TypeError("Question must be a string")
+
+        question = question.casefold().strip()
+        question = re.sub(r"[^\\w\\s]", " ", question, flags=re.UNICODE)
+        return " ".join(question.split())
 
     def load(self):
         if not self.file_path.exists():
@@ -23,7 +32,7 @@ class LearningSystem:
 
             if isinstance(data, dict):
                 self.knowledge = {
-                    str(question).strip().lower(): str(answer).strip()
+                    self.normalize_question(question): str(answer).strip()
                     for question, answer in data.items()
                     if isinstance(question, str)
                     and question.strip()
@@ -32,7 +41,7 @@ class LearningSystem:
                 }
 
         except (OSError, json.JSONDecodeError):
-            self.knowledge = {}
+            self.knowledge = []
 
     def save(self):
         self.file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -50,34 +59,27 @@ class LearningSystem:
         temporary_file.replace(self.file_path)
 
     def learn(self, question, answer):
-        if not isinstance(question, str):
-            raise TypeError("Question must be a string")
+        key = self.normalize_question(question)
 
         if not isinstance(answer, str):
             raise TypeError("Answer must be a string")
 
-        question = question.strip().lower()
         answer = answer.strip()
 
-        if not question or not answer:
+        if not key or not answer:
             raise ValueError("Question and answer cannot be empty")
 
-        self.knowledge[question] = answer
+        self.knowledge[key] = answer
         self.save()
 
         return True
 
     def get_answer(self, question):
-        if not isinstance(question, str):
-            raise TypeError("Question must be a string")
-
-        return self.knowledge.get(question.strip().lower())
+        key = self.normalize_question(question)
+        return self.knowledge.get(key)
 
     def forget(self, question):
-        if not isinstance(question, str):
-            raise TypeError("Question must be a string")
-
-        key = question.strip().lower()
+        key = self.normalize_question(question)
 
         if key not in self.knowledge:
             return False
