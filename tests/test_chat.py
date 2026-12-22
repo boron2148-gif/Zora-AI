@@ -15,6 +15,13 @@ class TestZoraChat(unittest.TestCase):
             "Hello! Welcome to Zora AI."
         )
 
+    def test_greeting_matches_extra_spaces_and_punctuation(self):
+        self.ai.set_language("English")
+        self.assertEqual(
+            self.ai.reply("   HELLO!!!   "),
+            "Hello! Welcome to Zora AI."
+        )
+
     def test_hindi_reply(self):
         self.ai.set_language("Hindi")
         self.assertEqual(
