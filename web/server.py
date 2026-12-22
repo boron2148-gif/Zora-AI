@@ -56,6 +56,30 @@ def health():
     })
 
 
+@app.route("/api/history", methods=["GET"])
+def history():
+    """Return recent conversation turns for the website."""
+    return jsonify({
+        "history": ai.get_memory(),
+        "context": ai.get_context(),
+        "count": ai.get_context_size()
+    })
+
+
+@app.route("/api/memory/clear", methods=["POST"])
+def clear_memory():
+    """Clear conversation history without deleting learned answers."""
+    try:
+        ai.clear_memory()
+        return jsonify({
+            "status": "cleared",
+            "reply": "Conversation memory cleared. Learned answers are still saved."
+        })
+    except Exception:
+        app.logger.exception("Clearing conversation memory failed")
+        return jsonify({"error": "Zora AI could not clear conversation memory."}), 500
+
+
 @app.route("/api/teach", methods=["POST"])
 def teach():
     """Save a question and answer supplied by the user."""
@@ -95,6 +119,21 @@ def chat():
 
     try:
         message = message.strip()
+
+        # Website memory commands.
+        if message.casefold() == "history":
+            context = ai.get_context()
+            return jsonify({
+                "reply": context or "No conversation history yet.",
+                "language": "English"
+            })
+
+        if message.casefold() == "clear":
+            ai.clear_memory()
+            return jsonify({
+                "reply": "Conversation memory cleared. Learned answers are still saved.",
+                "language": "English"
+            })
 
         # Website teaching syntax:
         # teach: question => answer
