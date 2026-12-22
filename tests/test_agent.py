@@ -121,6 +121,17 @@ class TestAgentEngine(unittest.TestCase):
         self.assertIn("snippets only", answer)
         self.assertIn("Researchers announced a new AI research project.", answer)
 
+    def test_jsonld_article_body_fallback(self):
+        document = (
+            '<script type="application/ld+json">'
+            '{"@type":"NewsArticle","articleBody":"'
+            + ("This is readable article content with enough detail. " * 4)
+            + '"}</script>'
+        )
+        text = WebSearchAgent._jsonld_article_text(document)
+        self.assertIn("readable article content", text)
+        self.assertGreaterEqual(len(text), 100)
+
     def test_article_summary_splits_sentences(self):
         article = (
             "A new AI model was announced by researchers today. "
