@@ -244,7 +244,7 @@ class WebSearchAgent:
     @staticmethod
     def _summarize_article_text(text, query, max_points=3):
         """Select useful sentences from fetched article text without inventing facts."""
-        sentences = re.split(r"(?<=[.!?])\\s+", " ".join(text.split()))
+        sentences = re.split(r"(?<=[.!?])\s+", " ".join(text.split()))
         stop_words = {
             "what", "when", "where", "which", "who", "why", "how", "the",
             "and", "for", "with", "from", "about", "this", "that", "latest",
