@@ -55,3 +55,8 @@
 {"language":"Hindi","input":"Main tumhe kaise sikha sakta hoon?","output":"Aap teach feature mein ek question aur uska sahi answer de sakte hain. Zora AI us knowledge ko save kar sakta hai."}
 {"language":"Hindi","input":"Neural network kya hai?","output":"Neural network ek computing model hai jo connected units ki madad se data ke patterns seekhta hai."}
 {"language":"Hindi","input":"Algorithm kya hota hai?","output":"Algorithm kisi problem ko solve karne ke liye banaye gaye clear steps ka sequence hota hai."}
+{"language":"Hindi","input":"कृत्रिम बुद्धिमत्ता क्या है?","output":"कृत्रिम बुद्धिमत्ता (AI) कंप्यूटर विज्ञान का एक क्षेत्र है। इसमें ऐसे सिस्टम बनाए जाते हैं जो डेटा से सीख सकते हैं, भाषा समझ सकते हैं, पैटर्न पहचान सकते हैं और समस्याएँ हल करने में मदद कर सकते हैं।"}
+{"language":"Hindi","input":"कृत्रिम बुद्धिमत्ता क्या होती है?","output":"कृत्रिम बुद्धिमत्ता (AI) ऐसी तकनीक है जो कंप्यूटर को सीखने, भाषा समझने, पैटर्न पहचानने और समस्याएँ हल करने जैसे काम करने में मदद करती है।"}
+{"language":"Hindi","input":"प्रकाश संश्लेषण क्या है?","output":"प्रकाश संश्लेषण वह प्रक्रिया है जिसमें हरे पौधे सूर्य के प्रकाश की ऊर्जा का उपयोग करके पानी और कार्बन डाइऑक्साइड से अपना भोजन बनाते हैं और ऑक्सीजन छोड़ते हैं।"}
+{"language":"English","input":"What is photosynthesis?","output":"Photosynthesis is the process by which green plants use sunlight to make food from water and carbon dioxide. Oxygen is released during this process."}
+{"language":"English","input":"Explain photosynthesis","output":"Photosynthesis is how green plants use energy from sunlight to turn water and carbon dioxide into sugars, releasing oxygen."}
