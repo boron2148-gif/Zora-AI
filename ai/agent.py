@@ -84,6 +84,9 @@ class AgentEngine:
         if not text:
             return None
 
+        # Accept common Unicode arithmetic symbols used in chat keyboards.
+        text = text.translate(str.maketrans({"×": "*", "÷": "/", "−": "-", "–": "-"}))
+
         explain_match = re.match(
             r"^(?:explain|summarize|summarise)\s+(.+)$",
             text, re.IGNORECASE
