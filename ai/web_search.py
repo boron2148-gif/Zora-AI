@@ -8,6 +8,7 @@ from urllib.error import URLError, HTTPError
 from urllib.parse import parse_qs, quote_plus, urlparse
 from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 import ipaddress
+import json
 import socket
 import xml.etree.ElementTree as ET
 import html
@@ -195,6 +196,35 @@ class WebSearchAgent:
         except (OSError, ValueError):
             return False
 
+    @staticmethod
+    def _jsonld_article_text(document):
+        """Read articleBody fields embedded in common JSON-LD metadata."""
+        bodies = []
+        pattern = r'<script\\b[^>]*type=["\\']application/ld\\+json["\\'][^>]*>(.*?)</script\\s*>'
+        for match in re.finditer(pattern, document, re.IGNORECASE | re.DOTALL):
+            try:
+                data = json.loads(html.unescape(match.group(1)))
+            except (TypeError, ValueError):
+                continue
+            pending = data if isinstance(data, list) else [data]
+            while pending:
+                item = pending.pop()
+                if isinstance(item, list):
+                    pending.extend(item)
+                elif isinstance(item, dict):
+                    body = item.get("articleBody")
+                    if isinstance(body, str):
+                        clean = re.sub(r"<[^>]+>", " ", html.unescape(body))
+                        clean = " ".join(clean.split())
+                        if len(clean) >= 100:
+                            bodies.append(clean)
+                    pending.extend(
+                        value for key, value in item.items()
+                        if key in ("@graph", "mainEntity", "mainEntityOfPage")
+                        and isinstance(value, (dict, list))
+                    )
+        return " ".join(bodies)[:12_000]
+
     def _read_article(self, url):
         """Fetch a small public HTML page, following only safe public redirects."""
         if not self._is_public_article_url(url):
@@ -220,9 +250,14 @@ class WebSearchAgent:
                 if "text/html" not in content_type and "application/xhtml+xml" not in content_type:
                     return ""
                 raw = response.read(750_000)
+            document = raw.decode("utf-8", errors="replace")
             parser = _ArticleParser()
-            parser.feed(raw.decode("utf-8", errors="replace"))
-            return " ".join(parser.paragraphs)[:12_000]
+            parser.feed(document)
+            paragraph_text = " ".join(parser.paragraphs)
+            if len(paragraph_text) >= 300:
+                return paragraph_text[:12_000]
+            # Some publishers expose article text in JSON-LD instead of <p> tags.
+            return self._jsonld_article_text(document) or paragraph_text[:12_000]
         except (URLError, HTTPError, TimeoutError, OSError, ValueError):
             return ""
 
