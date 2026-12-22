@@ -70,6 +70,13 @@ class TestZoraChat(unittest.TestCase):
             "Your name is Nayan Boro."
         )
 
+    def test_zora_ai_purpose_question_returns_relevant_answer(self):
+        self.ai.set_language("English")
+        answer = self.ai.reply("What is the purpose of Zora AI?")
+        self.assertIn("answer questions", answer)
+        self.assertIn("support learning", answer)
+        self.assertNotIn("synonym", answer.casefold())
+
     def test_greeting_matches_extra_spaces_and_punctuation(self):
         self.ai.set_language("English")
         self.assertEqual(
