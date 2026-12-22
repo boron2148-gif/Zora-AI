@@ -12,6 +12,7 @@ from ai.learning import LearningSystem
 from ai.knowledge_manager import KnowledgeManager
 from ai.response_ranker import ResponseRanker
 from ai.intent_detector import IntentDetector
+from ai.agent import AgentEngine
 import re
 from pathlib import Path
 
@@ -57,6 +58,7 @@ class ZoraAI:
 
         self.response_ranker = ResponseRanker()
         self.intent_detector = IntentDetector()
+        self.agent = AgentEngine()
         self.generator = generator
 
     def set_language(self, language):
