@@ -211,6 +211,57 @@ class TestZoraChat(unittest.TestCase):
                 ai._get_contextual_answer("What is my name?")
             )
 
+
+    def test_personal_facts_persist_between_ai_instances(self):
+        with tempfile.TemporaryDirectory() as directory:
+            learning_path = Path(directory) / "learned_data.json"
+            memory_path = Path(directory) / "chat_memory.json"
+
+            first_ai = ZoraAI(
+                learning_path=learning_path,
+                memory_path=memory_path
+            )
+            self.assertEqual(
+                first_ai.reply("My favourite project is Zora AI"),
+                "I'll remember that your favourite project is Zora AI."
+            )
+
+            second_ai = ZoraAI(
+                learning_path=learning_path,
+                memory_path=memory_path
+            )
+            self.assertEqual(
+                second_ai.reply("What is my favourite project?"),
+                "Your favourite project is Zora AI."
+            )
+
+    def test_personal_memory_supports_other_explicit_facts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ai = ZoraAI(
+                learning_path=Path(directory) / "learned_data.json",
+                memory_path=Path(directory) / "chat_memory.json"
+            )
+            self.assertEqual(
+                ai.reply("My favourite colour is blue"),
+                "I'll remember that your favourite colour is blue."
+            )
+            self.assertEqual(
+                ai.reply("What is my favourite colour?"),
+                "Your favourite colour is blue."
+            )
+
+    def test_personal_fact_can_be_forgotten(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ai = ZoraAI(
+                learning_path=Path(directory) / "learned_data.json",
+                memory_path=Path(directory) / "chat_memory.json"
+            )
+            ai.reply("My hobby is drawing")
+            self.assertTrue(ai.forget_personal_fact("hobby"))
+            self.assertIsNone(
+                ai.personal_memory.recall_question("What is my hobby?")
+            )
+
     def test_empty_question(self):
         self.assertEqual(
             self.ai.reply(""),
