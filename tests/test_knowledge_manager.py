@@ -38,6 +38,14 @@ class TestKnowledgeManager(unittest.TestCase):
         self.assertIn("force of attraction", answer)
         self.assertIn("Earth's gravity", answer)
 
+    def test_atom_and_molecule_difference_has_relevant_answer(self):
+        answer = self.manager.search(
+            "What is the difference between an atom and a molecule?"
+        )
+        self.assertIn("basic unit of a chemical element", answer)
+        self.assertIn("two or more atoms", answer)
+        self.assertNotIn("Machine learning", answer)
+
     def test_gravity_accepts_define_and_explain_variants(self):
         for question in ("Define gravity", "Explain gravity"):
             with self.subTest(question=question):
