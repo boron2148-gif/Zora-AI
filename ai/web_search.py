@@ -1,10 +1,13 @@
 """Small, read-only web search integration for Zora AI.
 
-Uses DuckDuckGo's public HTML results page; no API key or extra package required.
+Tries DuckDuckGo HTML first, then Bing News RSS as a fallback.
+Uses only the Python standard library; no API key is required.
 """
 from html.parser import HTMLParser
+from urllib.error import URLError, HTTPError
 from urllib.parse import parse_qs, quote_plus, urlparse
 from urllib.request import Request, urlopen
+import xml.etree.ElementTree as ET
 
 
 class _ResultParser(HTMLParser):
@@ -68,9 +71,46 @@ class _ResultParser(HTMLParser):
 
 
 class WebSearchAgent:
-    """Fetch a few public search results with a fixed provider and timeout."""
+    """Fetch a few public search results with bounded timeouts."""
 
-    ENDPOINT = "https://html.duckduckgo.com/html/"
+    DDG_ENDPOINT = "https://html.duckduckgo.com/html/"
+    BING_ENDPOINT = "https://www.bing.com/news/search"
+
+    @staticmethod
+    def _request(url):
+        request = Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; ZoraAI/1.0)"},
+        )
+        with urlopen(request, timeout=8) as response:
+            return response.read(1_000_000)
+
+    def _search_duckduckgo(self, query, limit):
+        url = self.DDG_ENDPOINT + "?q=" + quote_plus(query)
+        html = self._request(url).decode("utf-8", errors="replace")
+        parser = _ResultParser()
+        parser.feed(html)
+        return parser.results[:limit]
+
+    def _search_bing_news(self, query, limit):
+        url = self.BING_ENDPOINT + "?q=" + quote_plus(query) + "&format=rss"
+        raw = self._request(url)
+        root = ET.fromstring(raw)
+        results = []
+        for item in root.findall(".//item"):
+            title = (item.findtext("title") or "").strip()
+            link = (item.findtext("link") or "").strip()
+            description = (item.findtext("description") or "").strip()
+            parsed = urlparse(link)
+            if title and parsed.scheme in ("http", "https") and parsed.netloc:
+                results.append({
+                    "title": title,
+                    "url": link,
+                    "snippet": description,
+                })
+            if len(results) >= limit:
+                break
+        return results
 
     def search(self, query, limit=5):
         query = " ".join(str(query).split()).strip()
@@ -78,31 +118,32 @@ class WebSearchAgent:
             return "Please tell me what to search for."
         if len(query) > 200:
             query = query[:200]
+        limit = max(1, min(int(limit), 5))
 
-        request = Request(
-            self.ENDPOINT + "?q=" + quote_plus(query),
-            headers={"User-Agent": "Mozilla/5.0 (compatible; ZoraAI/1.0)"},
+        errors = []
+        for provider, search_method in (
+            ("DuckDuckGo", self._search_duckduckgo),
+            ("Bing News", self._search_bing_news),
+        ):
+            try:
+                results = search_method(query, limit)
+                if results:
+                    lines = ["Web search results for: " + query,
+                             "Search source: " + provider]
+                    for index, result in enumerate(results, 1):
+                        lines.append(str(index) + ". " + result["title"])
+                        if result["snippet"]:
+                            lines.append("   " + result["snippet"])
+                        lines.append("   " + result["url"])
+                    lines.append(
+                        "These are search snippets; open the links to verify details."
+                    )
+                    return "\\n".join(lines)
+                errors.append(provider + " returned no results")
+            except (URLError, HTTPError, TimeoutError, OSError, ValueError, ET.ParseError) as error:
+                errors.append(provider + " request failed")
+
+        return (
+            "I couldn't reach either web search source right now. "
+            "Please try again later."
         )
-        try:
-            with urlopen(request, timeout=8) as response:
-                html = response.read(1_000_000).decode("utf-8", errors="replace")
-            parser = _ResultParser()
-            parser.feed(html)
-            results = parser.results[:max(1, min(int(limit), 5))]
-        except Exception:
-            return (
-                "I couldn't reach the web search service right now. "
-                "Please try again later."
-            )
-
-        if not results:
-            return "I couldn't find web results for that search."
-
-        lines = ["Web search results for: " + query]
-        for index, result in enumerate(results, 1):
-            lines.append(str(index) + ". " + result["title"])
-            if result["snippet"]:
-                lines.append("   " + result["snippet"])
-            lines.append("   " + result["url"])
-        lines.append("These are search snippets; open the links to verify details.")
-        return "\n".join(lines)
