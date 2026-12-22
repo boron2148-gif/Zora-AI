@@ -33,6 +33,13 @@ class TestZoraChat(unittest.TestCase):
             "Hello! Welcome to Zora AI."
         )
 
+    def test_gravity_question_returns_gravity_knowledge(self):
+        self.ai.set_language("English")
+        answer = self.ai.reply("What is gravity?")
+        self.assertIn("force of attraction", answer)
+        self.assertIn("Earth's gravity", answer)
+
+
     def test_greeting_matches_extra_spaces_and_punctuation(self):
         self.ai.set_language("English")
         self.assertEqual(
