@@ -19,7 +19,7 @@ class LearningSystem:
             raise TypeError("Question must be a string")
 
         question = question.casefold().strip()
-        question = re.sub(r"[^\\w\\s]", " ", question, flags=re.UNICODE)
+        question = re.sub(r"[^\w\s]", " ", question, flags=re.UNICODE)
         return " ".join(question.split())
 
     def load(self):
@@ -41,7 +41,7 @@ class LearningSystem:
                 }
 
         except (OSError, json.JSONDecodeError):
-            self.knowledge = []
+            self.knowledge = {}
 
     def save(self):
         self.file_path.parent.mkdir(parents=True, exist_ok=True)
