@@ -61,8 +61,8 @@ class KnowledgeManager:
         if not isinstance(text, str):
             raise TypeError("Text must be a string")
         text = text.casefold().strip()
-        text = re.sub(r"[^\\w\\s]", "", text)
-        return re.sub(r"\\s+", " ", text)
+        text = re.sub(r"[^\w\s]", "", text)
+        return re.sub(r"\s+", " ", text)
 
     def search(self, question):
         key = self.normalize(question)
