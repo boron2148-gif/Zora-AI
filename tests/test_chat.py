@@ -171,6 +171,46 @@ class TestZoraChat(unittest.TestCase):
                 "Generated response."
             )
 
+    def test_context_recalls_name_from_previous_turn(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ai = ZoraAI(
+                learning_path=Path(directory) / "learned_data.json",
+                memory_path=Path(directory) / "chat_memory.json"
+            )
+
+            self.assertEqual(
+                ai.reply("My name is Nayan"),
+                "Nice to meet you, Nayan!"
+            )
+            self.assertEqual(
+                ai.reply("What is my name?"),
+                "Your name is Nayan."
+            )
+
+    def test_context_recalls_favourite_project_from_previous_turn(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ai = ZoraAI(
+                learning_path=Path(directory) / "learned_data.json",
+                memory_path=Path(directory) / "chat_memory.json"
+            )
+
+            ai.reply("My favourite project is Zora AI")
+            self.assertEqual(
+                ai.reply("What is my favourite project?"),
+                "Your favourite project is Zora AI."
+            )
+
+    def test_context_does_not_guess_unknown_personal_facts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ai = ZoraAI(
+                learning_path=Path(directory) / "learned_data.json",
+                memory_path=Path(directory) / "chat_memory.json"
+            )
+
+            self.assertIsNone(
+                ai._get_contextual_answer("What is my name?")
+            )
+
     def test_empty_question(self):
         self.assertEqual(
             self.ai.reply(""),
