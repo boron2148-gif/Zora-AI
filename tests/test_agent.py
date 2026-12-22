@@ -1,11 +1,14 @@
 import unittest
+from unittest.mock import Mock
 
 from ai.agent import AgentEngine
+from ai.web_search import _ResultParser
 
 
 class TestAgentEngine(unittest.TestCase):
     def setUp(self):
-        self.agent = AgentEngine()
+        self.searcher = Mock()
+        self.agent = AgentEngine(web_searcher=self.searcher)
 
     def test_calculator(self):
         self.assertEqual(self.agent.run("calculate 12 * (3 + 2)"), "The answer is 60.")
@@ -17,6 +20,21 @@ class TestAgentEngine(unittest.TestCase):
         answer = self.agent.run("make a plan for learning Python")
         self.assertIn("1. Define the goal", answer)
         self.assertIn("learning Python", answer)
+
+    def test_search_routes_query_to_searcher(self):
+        self.searcher.search.return_value = "Web search results"
+        self.assertEqual(self.agent.run("search for latest space news"), "Web search results")
+        self.searcher.search.assert_called_once_with("latest space news")
+
+    def test_search_parser_extracts_result(self):
+        html = (
+            '<a class="result__a" href="https://example.com/story">Example Story</a>'
+            '<a class="result__snippet">A short summary.</a>'
+        )
+        parser = _ResultParser()
+        parser.feed(html)
+        self.assertEqual(parser.results[0]["title"], "Example Story")
+        self.assertEqual(parser.results[0]["url"], "https://example.com/story")
 
     def test_unsupported_request_returns_none(self):
         self.assertIsNone(self.agent.run("hello Zora"))
