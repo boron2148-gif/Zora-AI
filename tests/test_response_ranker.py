@@ -33,6 +33,24 @@ class TestResponseRanker(unittest.TestCase):
     def test_empty_text_score(self):
         self.assertEqual(self.ranker.score("", "hello"), 0.0)
 
+    def test_question_stop_words_do_not_hide_the_topic(self):
+        self.assertAlmostEqual(
+            self.ranker.score(
+                "What is DNA and what does it do?",
+                "What is DNA?"
+            ),
+            1.0
+        )
+
+    def test_unrelated_topics_do_not_match_on_question_words(self):
+        self.assertEqual(
+            self.ranker.score(
+                "What is DNA and what does it do?",
+                "What is a triangle?"
+            ),
+            0.0
+        )
+
     def test_rank_responses(self):
         responses = [
             "I like programming",
