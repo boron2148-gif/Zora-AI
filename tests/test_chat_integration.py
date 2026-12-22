@@ -150,6 +150,17 @@ class TestZoraAIIntegration(unittest.TestCase):
 
         self.assertEqual(result, "Artificial intelligence")
 
+    def test_ambiguous_fuzzy_dataset_matches_are_rejected(self):
+        self.ai.data = [
+            {"question": "what is dna", "answer": "DNA answer", "language": "English"},
+            {"question": "what is data", "answer": "Data answer", "language": "English"},
+        ]
+        self.ranker.rank.return_value = [
+            {"response": "what is dna", "score": 0.84},
+            {"response": "what is data", "score": 0.82},
+        ]
+        self.assertIsNone(self.ai._get_dataset_answer("what is d"))
+
     def test_no_ranked_match(self):
         self.ai.data = []
         self.ranker.rank.return_value = []
