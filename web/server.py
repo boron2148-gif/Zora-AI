@@ -18,7 +18,8 @@ try:
 except Exception as error:
     print("Transformer unavailable:", error)
 
-# Create one chatbot instance.
+# Create one chatbot instance so learned answers remain available
+# while this server process is running and are saved to disk.
 ai = ZoraAI()
 
 
@@ -55,6 +56,31 @@ def health():
     })
 
 
+@app.route("/api/teach", methods=["POST"])
+def teach():
+    """Save a question and answer supplied by the user."""
+    data = request.get_json(silent=True) or {}
+    question = data.get("question", "")
+    answer = data.get("answer", "")
+
+    if not isinstance(question, str) or not isinstance(answer, str):
+        return jsonify({
+            "error": "Question and answer must be text."
+        }), 400
+
+    try:
+        ai.learn(question, answer)
+        return jsonify({
+            "status": "learned",
+            "reply": "Learned successfully! You can ask me that question now."
+        })
+    except (TypeError, ValueError) as error:
+        return jsonify({"error": str(error)}), 400
+    except Exception:
+        app.logger.exception("Teaching request failed")
+        return jsonify({"error": "Zora AI could not save that answer."}), 500
+
+
 @app.route("/api/chat", methods=["POST"])
 def chat():
     data = request.get_json(silent=True) or {}
@@ -68,9 +94,28 @@ def chat():
         }), 400
 
     try:
-        language = detect_language(message.strip(), requested_language)
+        message = message.strip()
+
+        # Website teaching syntax:
+        # teach: question => answer
+        if message.casefold().startswith("teach:"):
+            instruction = message[6:].strip()
+            if "=>" not in instruction:
+                return jsonify({
+                    "error": "Use this format: teach: question => answer"
+                }), 400
+
+            question, answer = instruction.split("=>", 1)
+            ai.learn(question.strip(), answer.strip())
+
+            return jsonify({
+                "reply": "Learned successfully! Ask me the same question to test it.",
+                "language": "English"
+            })
+
+        language = detect_language(message, requested_language)
         ai.set_language(language)
-        answer = ai.reply(message.strip())
+        answer = ai.reply(message)
 
         return jsonify({
             "reply": answer,
