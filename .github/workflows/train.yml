@@ -7,6 +7,7 @@ on:
     paths:
       - 'data/train.jsonl'
       - 'ai/**'
+      - 'tests/**'
       - 'web/**'
       - '.github/workflows/train.yml'
   workflow_dispatch:
