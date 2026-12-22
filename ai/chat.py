@@ -274,6 +274,17 @@ class ZoraAI:
         if score < self.MIN_MATCH_SCORE:
             return None
 
+        # If two candidates are almost equally relevant, abstain rather than
+        # returning a confident-looking answer to the wrong topic.
+        if len(ranked) > 1:
+            second = ranked[1]
+            second_score = second.get("score", 0) if isinstance(second, dict) else 0
+            if (
+                not isinstance(second_score, (int, float))
+                or score - second_score < 0.08
+            ):
+                return None
+
         best_question = best.get("response")
 
         if not isinstance(best_question, str):
