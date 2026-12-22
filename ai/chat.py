@@ -320,6 +320,10 @@ class ZoraAI:
         if answer is None:
             answer = self._get_contextual_answer(original_question)
 
+        # 4. Use a safe local agent tool for supported tasks.
+        if answer is None:
+            answer = self.agent.run(original_question)
+
         # 4. Exact dataset answers have highest priority.
         if answer is None:
             try:
