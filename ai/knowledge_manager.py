@@ -25,6 +25,15 @@ class KnowledgeManager:
             "AI stands for Artificial Intelligence. "
             "It enables computers to perform intelligent tasks."
         ),
+        "what can zora ai learn": (
+            "Zora AI can learn new answers from users and remember them."
+        ),
+        "what can zora ai learn from people": (
+            "Zora AI can learn new answers from users and remember them."
+        ),
+        "what is zora ai able to learn": (
+            "Zora AI can learn new answers from users and remember them."
+        ),
         "what is your purpose": (
             "My purpose is to help people answer questions, "
             "learn new things and communicate in different languages."
