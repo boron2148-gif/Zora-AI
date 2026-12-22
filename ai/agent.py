@@ -84,8 +84,8 @@ class AgentEngine:
             return None
 
         search_patterns = (
-            r"^(?:search for|search|look up|research)\\s+(.+)$",
-            r"^(?:find information about|find out about|tell me the latest about)\\s+(.+)$",
+            r"^(?:search for|search|look up|research)\s+(.+)$",
+            r"^(?:find information about|find out about|tell me the latest about)\s+(.+)$",
         )
         for pattern in search_patterns:
             search_match = re.match(pattern, text, re.IGNORECASE)
