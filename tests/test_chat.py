@@ -96,6 +96,31 @@ class TestZoraChat(unittest.TestCase):
                 "Nayan Boro"
             )
 
+    def test_previous_conversation_is_in_generator_prompt(self):
+        class RecordingGenerator:
+            def __init__(self):
+                self.prompts = []
+
+            def generate(self, prompt):
+                self.prompts.append(prompt)
+                return "Generated response."
+
+        with tempfile.TemporaryDirectory() as directory:
+            generator = RecordingGenerator()
+            ai = ZoraAI(
+                generator=generator,
+                learning_path=Path(directory) / "learned_data.json",
+                memory_path=Path(directory) / "chat_memory.json"
+            )
+
+            ai.reply("Tell me an unusual fact.")
+            ai.reply("Can you explain that more?")
+
+            self.assertEqual(len(generator.prompts), 2)
+            self.assertIn("User: Tell me an unusual fact.", generator.prompts[1])
+            self.assertIn("Zora: Generated response.", generator.prompts[1])
+            self.assertIn("User: Can you explain that more?", generator.prompts[1])
+
     def test_empty_question(self):
         self.assertEqual(
             self.ai.reply(""),
