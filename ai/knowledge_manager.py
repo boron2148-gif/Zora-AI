@@ -30,6 +30,18 @@ class KnowledgeManager:
             "mass. Earth's gravity pulls objects toward its centre and "
             "keeps the Moon in orbit around Earth."
         ),
+        "what is the difference between an atom and a molecule": (
+            "An atom is the basic unit of a chemical element. A molecule "
+            "is made of two or more atoms held together by chemical bonds."
+        ),
+        "difference between atom and molecule": (
+            "An atom is the basic unit of a chemical element. A molecule "
+            "is made of two or more atoms held together by chemical bonds."
+        ),
+        "explain atom and molecule": (
+            "An atom is the basic unit of a chemical element. A molecule "
+            "is made of two or more atoms held together by chemical bonds."
+        ),
         "define gravity": (
             "Gravity is the force of attraction between objects that have "
             "mass. Earth's gravity pulls objects toward its centre."
