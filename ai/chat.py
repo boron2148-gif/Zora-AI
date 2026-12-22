@@ -5,6 +5,7 @@
 from ai.dataset import load_data
 from ai.config import AI_NAME, CREATOR, LANGUAGES, BASE_DIR, DATA_DIR
 from ai.persistent_memory import PersistentMemory
+from ai.personal_memory import PersonalMemory
 from ai.context_manager import ContextManager
 from ai.generate import TextGenerator
 from ai.learning import LearningSystem
@@ -22,7 +23,8 @@ class ZoraAI:
         self,
         generator=None,
         memory_path=None,
-        learning_path=None
+        learning_path=None,
+        personal_memory_path=None
     ):
         self.name = AI_NAME
         self.creator = CREATOR
@@ -36,6 +38,10 @@ class ZoraAI:
             learning_path = DATA_DIR / "learned_data.json"
 
         self.memory = PersistentMemory(file_path=memory_path)
+
+        if personal_memory_path is None:
+            personal_memory_path = Path(memory_path).parent / "personal_memory.json"
+        self.personal_memory = PersonalMemory(file_path=personal_memory_path)
 
         self.context_manager = ContextManager(
             self.memory,
@@ -75,7 +81,16 @@ class ZoraAI:
         return self.knowledge_manager.update(question, answer)
 
     def _get_contextual_answer(self, question):
-        """Recall simple personal facts from recent conversation history."""
+        """Recall durable personal facts before checking recent conversation."""
+        saved_fact = self.personal_memory.recall_question(question)
+        if saved_fact:
+            fact_name, value = saved_fact
+            if fact_name == "name":
+                return "Your name is " + value + "."
+            if fact_name.startswith("favourite "):
+                return "Your " + fact_name + " is " + value + "."
+            return "Your " + fact_name + " is " + value + "."
+
         normalized = self._normalize_question(question)
 
         fact_questions = {
@@ -113,9 +128,17 @@ class ZoraAI:
 
         return None
 
-    @staticmethod
-    def _get_personal_fact_acknowledgement(question):
-        """Respond naturally when a user shares a simple personal fact."""
+    def _get_personal_fact_acknowledgement(self, question):
+        """Save explicitly shared personal facts and acknowledge them."""
+        remembered = self.personal_memory.remember_statement(question)
+        if remembered:
+            fact_name, value = remembered
+            if fact_name == "name":
+                return "Nice to meet you, " + value + "!"
+            if fact_name.startswith("favourite "):
+                return "I'll remember that your " + fact_name + " is " + value + "."
+            return "I'll remember that your " + fact_name + " is " + value + "."
+
         patterns = (
             (r"^my name is\s+(.+?)[.!?]*$", "Nice to meet you, {}!"),
             (
@@ -348,6 +371,10 @@ class ZoraAI:
     def clear_memory(self):
         self.context_manager.clear_context()
         return True
+
+    def forget_personal_fact(self, fact_name):
+        """Forget one saved personal fact without clearing chat history."""
+        return self.personal_memory.forget(fact_name)
 
     def get_context_size(self):
         return self.context_manager.get_context_size()
