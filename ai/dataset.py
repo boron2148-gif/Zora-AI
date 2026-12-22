@@ -74,8 +74,7 @@ def prepare_tokenizer(dataset):
         texts.append(item["question"])
         texts.append(item["answer"])
 
-    tokenizer.build_vocabulary(texts)
-
+    # Add a compact, common-English word bank so frequent words are not all mapped\n    # to <unk> when the training dataset is small.\n    word_bank = DATA_FILE.with_name("english_words.txt")\n    if word_bank.exists():\n        with open(word_bank, "r", encoding="utf-8") as file:\n            texts.extend(line.strip() for line in file if line.strip())\n\n    tokenizer.build_vocabulary(texts)\n
     return tokenizer
 
 
