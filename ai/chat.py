@@ -11,6 +11,7 @@ from ai.learning import LearningSystem
 from ai.knowledge_manager import KnowledgeManager
 from ai.response_ranker import ResponseRanker
 from ai.intent_detector import IntentDetector
+import re
 
 
 class ZoraAI:
@@ -79,11 +80,21 @@ class ZoraAI:
     def detect_intent(self, question):
         return self.intent_detector.detect(question)
 
+    @staticmethod
+    def _normalize_question(question):
+        """Normalize spacing, case, and punctuation for robust matching."""
+        if not isinstance(question, str):
+            raise TypeError("Question must be a string")
+
+        normalized = question.casefold().strip()
+        normalized = re.sub(r"[^\\w\\s]", " ", normalized, flags=re.UNICODE)
+        return " ".join(normalized.split())
+
     def _get_exact_dataset_answer(self, question):
         if not isinstance(question, str):
             raise TypeError("Question must be a string")
 
-        normalized = question.strip().casefold()
+        normalized = self._normalize_question(question)
         if not normalized:
             return None
 
@@ -97,7 +108,7 @@ class ZoraAI:
                 and item.get("language") == self.current_language
                 and isinstance(item.get("question"), str)
                 and isinstance(item.get("answer"), str)
-                and item["question"].strip().casefold() == normalized
+                and self._normalize_question(item["question"]) == normalized
             ):
                 return item["answer"]
 
