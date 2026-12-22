@@ -6,7 +6,9 @@ Uses only the Python standard library; no API key is required.
 from html.parser import HTMLParser
 from urllib.error import URLError, HTTPError
 from urllib.parse import parse_qs, quote_plus, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
+import ipaddress
+import socket
 import xml.etree.ElementTree as ET
 import html
 import re
@@ -70,6 +72,39 @@ class _ResultParser(HTMLParser):
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             return ""
         return parsed.geturl()
+
+
+class _ArticleParser(HTMLParser):
+    """Extract readable title and paragraph text from an HTML article."""
+
+    BLOCKED = {"script", "style", "noscript", "nav", "footer", "header", "aside"}
+
+    def __init__(self):
+        super().__init__()
+        self.paragraphs = []
+        self._blocked = 0
+        self._capture = False
+        self._buffer = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.BLOCKED:
+            self._blocked += 1
+        elif not self._blocked and tag == "p":
+            self._capture = True
+            self._buffer = []
+
+    def handle_data(self, data):
+        if not self._blocked and self._capture:
+            self._buffer.append(data)
+
+    def handle_endtag(self, tag):
+        if tag in self.BLOCKED and self._blocked:
+            self._blocked -= 1
+        elif tag == "p" and self._capture:
+            paragraph = " ".join(" ".join(self._buffer).split())
+            if len(paragraph) >= 60:
+                self.paragraphs.append(paragraph)
+            self._capture = False
 
 
 class WebSearchAgent:
@@ -138,6 +173,53 @@ class WebSearchAgent:
             if len(results) >= limit:
                 break
         return results
+
+    @staticmethod
+    def _is_public_article_url(url):
+        """Allow only HTTP(S) hosts that resolve to public IP addresses."""
+        parsed = urlparse(url)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            return False
+        if parsed.hostname.casefold() in {"localhost", "localhost.localdomain"}:
+            return False
+        try:
+            addresses = {
+                item[4][0]
+                for item in socket.getaddrinfo(
+                    parsed.hostname, None, type=socket.SOCK_STREAM
+                )
+            }
+            return bool(addresses) and all(
+                ipaddress.ip_address(address).is_global for address in addresses
+            )
+        except (OSError, ValueError):
+            return False
+
+    def _read_article(self, url):
+        """Fetch a small public HTML page without following redirects."""
+        if not self._is_public_article_url(url):
+            return ""
+        class _NoRedirect(HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+
+        request = Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (compatible; ZoraAI/1.0)",
+                "Accept": "text/html",
+            },
+        )
+        try:
+            with build_opener(_NoRedirect).open(request, timeout=6) as response:
+                if "text/html" not in response.headers.get("Content-Type", "").lower():
+                    return ""
+                raw = response.read(500_000)
+            parser = _ArticleParser()
+            parser.feed(raw.decode("utf-8", errors="replace"))
+            return " ".join(parser.paragraphs)[:6000]
+        except (URLError, HTTPError, TimeoutError, OSError, ValueError):
+            return ""
 
     @staticmethod
     def _summarize_results(results, max_points=3):
@@ -225,8 +307,21 @@ class WebSearchAgent:
                         if result["snippet"]:
                             lines.append("   " + result["snippet"])
                         lines.append("   " + result["url"])
+                    article_count = 0
+                    for result in results[:2]:
+                        article_text = self._read_article(result.get("url", ""))
+                        if article_text:
+                            if article_count == 0:
+                                lines.append("Readable article text:")
+                            lines.append("- " + result["title"])
+                            lines.append("  " + article_text[:900])
+                            article_count += 1
+                    if not article_count:
+                        lines.append(
+                            "Full article text was unavailable; showing search snippets only."
+                        )
                     lines.append(
-                        "These are search snippets; open the links to verify details."
+                        "Check publisher links for complete details and updates."
                     )
                     return "\n".join(lines)
                 errors.append(provider + " returned no results")
