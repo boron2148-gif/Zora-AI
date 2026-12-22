@@ -51,6 +51,12 @@ class TextGenerator:
 
         generated = [bos_id]
 
+        # The source encoder does not change while generating a response.
+        # Computing it once avoids repeating the most expensive source pass
+        # for every output token on low-power devices.
+        source_ids = np.asarray(prompt_ids, dtype=np.int64)
+        encoder_memory = self.model.encode_source(source_ids)
+
         for _ in range(self.max_new_tokens):
 
             decoder_ids = np.asarray(
@@ -59,8 +65,9 @@ class TextGenerator:
             )
 
             logits = self.model.forward(
-                np.asarray(prompt_ids, dtype=np.int64),
-                decoder_ids
+                source_ids,
+                decoder_ids,
+                encoder_memory=encoder_memory
             )
 
             next_token_logits = logits[-1].copy()
