@@ -92,10 +92,10 @@ class ZoraAI:
             if normalized in question_variants:
                 patterns = {
                     "name": re.compile(
-                        r"\\bmy name is\\s+(.+?)[.!?]*$", re.IGNORECASE
+                        r"\bmy name is\s+(.+?)[.!?]*$", re.IGNORECASE
                     ),
                     "favourite project": re.compile(
-                        r"\\bmy favou?rite project is\\s+(.+?)[.!?]*$",
+                        r"\bmy favou?rite project is\s+(.+?)[.!?]*$",
                         re.IGNORECASE,
                     ),
                 }
@@ -117,9 +117,9 @@ class ZoraAI:
     def _get_personal_fact_acknowledgement(question):
         """Respond naturally when a user shares a simple personal fact."""
         patterns = (
-            (r"^my name is\\s+(.+?)[.!?]*$", "Nice to meet you, {}!"),
+            (r"^my name is\s+(.+?)[.!?]*$", "Nice to meet you, {}!"),
             (
-                r"^my favou?rite project is\\s+(.+?)[.!?]*$",
+                r"^my favou?rite project is\s+(.+?)[.!?]*$",
                 "I'll remember that your favourite project is {}.",
             ),
         )
