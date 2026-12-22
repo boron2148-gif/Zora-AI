@@ -200,7 +200,7 @@ class WebSearchAgent:
     def _jsonld_article_text(document):
         """Read articleBody fields embedded in common JSON-LD metadata."""
         bodies = []
-        pattern = r'<script\b[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script\s*>'
+        pattern = r"""<script\b[^>]*type=["']application/ld\+json["'][^>]*>(.*?)</script\s*>"""
         for match in re.finditer(pattern, document, re.IGNORECASE | re.DOTALL):
             try:
                 data = json.loads(html.unescape(match.group(1)))
