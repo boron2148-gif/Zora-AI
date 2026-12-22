@@ -87,6 +87,10 @@ class ZoraAI:
         if not normalized:
             return None
 
+        # Prefer the selected language, but also recognize an exact
+        # multilingual dataset entry when the browser selector is left on Auto
+        # or another language. This prevents the generator from overriding
+        # known exact answers such as Hindi and Bodo examples.
         for item in self.data:
             if (
                 isinstance(item, dict)
@@ -96,6 +100,24 @@ class ZoraAI:
                 and item["question"].strip().casefold() == normalized
             ):
                 return item["answer"]
+
+        exact_matches = [
+            item for item in self.data
+            if (
+                isinstance(item, dict)
+                and item.get("language") in LANGUAGES
+                and isinstance(item.get("question"), str)
+                and isinstance(item.get("answer"), str)
+                and item["question"].strip().casefold() == normalized
+            )
+        ]
+
+        # Switch language only when the exact question uniquely identifies
+        # one language entry; otherwise keep the user's selected language.
+        if len(exact_matches) == 1:
+            match = exact_matches[0]
+            self.current_language = match["language"]
+            return match["answer"]
 
         return None
     def _get_dataset_answer(self, question):
