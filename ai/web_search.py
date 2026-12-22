@@ -108,6 +108,34 @@ class _ArticleParser(HTMLParser):
             self._capture = False
 
 
+class _ArticleBodyParser(HTMLParser):
+    """Extract publisher-marked articleBody containers when paragraphs are absent."""
+
+    def __init__(self):
+        super().__init__()
+        self.depth = 0
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs_dict = dict(attrs)
+        itemprop = attrs_dict.get("itemprop", "").split()
+        if self.depth:
+            self.depth += 1
+        elif "articleBody" in itemprop:
+            self.depth = 1
+
+    def handle_endtag(self, tag):
+        if self.depth:
+            self.depth -= 1
+
+    def handle_data(self, data):
+        if self.depth and data.strip():
+            self.parts.append(data.strip())
+
+    def text(self):
+        return " ".join(" ".join(self.parts).split())
+
+
 class WebSearchAgent:
     """Fetch a few public search results with bounded timeouts."""
 
@@ -256,8 +284,18 @@ class WebSearchAgent:
             paragraph_text = " ".join(parser.paragraphs)
             if len(paragraph_text) >= 300:
                 return paragraph_text[:12_000]
-            # Some publishers expose article text in JSON-LD instead of <p> tags.
-            return self._jsonld_article_text(document) or paragraph_text[:12_000]
+
+            # Some publishers use schema.org articleBody containers instead of
+            # ordinary paragraph markup.
+            body_parser = _ArticleBodyParser()
+            body_parser.feed(document)
+            marked_body = body_parser.text()
+            if len(marked_body) >= 300:
+                return marked_body[:12_000]
+
+            # Structured metadata is often available even when page markup is sparse.
+            jsonld_text = self._jsonld_article_text(document)
+            return jsonld_text or paragraph_text[:12_000] or marked_body[:12_000]
         except (URLError, HTTPError, TimeoutError, OSError, ValueError):
             return ""
 
