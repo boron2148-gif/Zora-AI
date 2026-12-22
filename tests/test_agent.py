@@ -26,6 +26,16 @@ class TestAgentEngine(unittest.TestCase):
         self.assertEqual(self.agent.run("search for latest space news"), "Web search results")
         self.searcher.search.assert_called_once_with("latest space news")
 
+    def test_research_routes_natural_language_to_searcher(self):
+        self.searcher.search.return_value = "Research results"
+        self.assertEqual(self.agent.run("research black holes"), "Research results")
+        self.searcher.search.assert_called_once_with("black holes")
+
+    def test_find_information_routes_to_searcher(self):
+        self.searcher.search.return_value = "Research results"
+        self.assertEqual(self.agent.run("find information about photosynthesis"), "Research results")
+        self.searcher.search.assert_called_once_with("photosynthesis")
+
     def test_search_parser_extracts_result(self):
         html = (
             '<a class="result__a" href="https://example.com/story">Example Story</a>'
