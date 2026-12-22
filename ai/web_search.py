@@ -108,6 +108,49 @@ class _ArticleParser(HTMLParser):
             self._capture = False
 
 
+class _ArticleContainerParser(HTMLParser):
+    """Extract text from common publisher article containers."""
+
+    BLOCKED = {"script", "style", "noscript", "nav", "footer", "header", "aside", "form"}
+    ARTICLE_MARKERS = {
+        "article-body", "article-content", "story-body", "post-content",
+        "entry-content", "article__content", "story__content",
+        "articletext", "article_text", "storytext", "story_text",
+    }
+
+    def __init__(self):
+        super().__init__()
+        self.depth = 0
+        self.blocked = 0
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag in self.BLOCKED:
+            self.blocked += 1
+            return
+        if self.blocked:
+            return
+        markers = set((attrs.get("class", "") + " " + attrs.get("id", "")).casefold().replace("_", "-").split())
+        if self.depth:
+            self.depth += 1
+        elif tag in {"article", "main", "section", "div"} and markers.intersection(self.ARTICLE_MARKERS):
+            self.depth = 1
+
+    def handle_endtag(self, tag):
+        if tag in self.BLOCKED and self.blocked:
+            self.blocked -= 1
+        elif self.depth and not self.blocked:
+            self.depth -= 1
+
+    def handle_data(self, data):
+        if self.depth and not self.blocked and data.strip():
+            self.parts.append(data.strip())
+
+    def text(self):
+        return " ".join(" ".join(self.parts).split())
+
+
 class _ArticleBodyParser(HTMLParser):
     """Extract publisher-marked articleBody containers when paragraphs are absent."""
 
@@ -285,8 +328,15 @@ class WebSearchAgent:
             if len(paragraph_text) >= 300:
                 return paragraph_text[:12_000]
 
-            # Some publishers use schema.org articleBody containers instead of
-            # ordinary paragraph markup.
+            # Many publishers place story text in named article containers,
+            # with nested divs rather than ordinary paragraph tags.
+            container_parser = _ArticleContainerParser()
+            container_parser.feed(document)
+            container_text = container_parser.text()
+            if len(container_text) >= 300:
+                return container_text[:12_000]
+
+            # Some publishers use schema.org articleBody containers instead.
             body_parser = _ArticleBodyParser()
             body_parser.feed(document)
             marked_body = body_parser.text()
@@ -295,7 +345,7 @@ class WebSearchAgent:
 
             # Structured metadata is often available even when page markup is sparse.
             jsonld_text = self._jsonld_article_text(document)
-            return jsonld_text or paragraph_text[:12_000] or marked_body[:12_000]
+            return jsonld_text or paragraph_text[:12_000] or container_text[:12_000] or marked_body[:12_000]
         except (URLError, HTTPError, TimeoutError, OSError, ValueError):
             return ""
 
