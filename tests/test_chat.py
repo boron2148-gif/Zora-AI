@@ -56,6 +56,20 @@ class TestZoraChat(unittest.TestCase):
         self.assertIn("grow, develop and function", answer)
         self.assertNotIn("triangle", answer.casefold())
 
+    def test_explain_artificial_intelligence_uses_local_knowledge(self):
+        self.ai.set_language("English")
+        answer = self.ai.reply("Explain artificial intelligence.")
+        self.assertIn("field of computer science", answer)
+        self.assertIn("learning from data", answer)
+        self.assertNotIn("Search source:", answer)
+
+    def test_english_user_name_uses_known_creator_name(self):
+        self.ai.set_language("English")
+        self.assertEqual(
+            self.ai.reply("What is my name?"),
+            "Your name is Nayan Boro."
+        )
+
     def test_greeting_matches_extra_spaces_and_punctuation(self):
         self.ai.set_language("English")
         self.assertEqual(
