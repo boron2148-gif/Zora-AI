@@ -30,6 +30,20 @@ class TestZoraChat(unittest.TestCase):
             "I"
         )
 
+    def test_hindi_exact_answer_even_if_language_selector_is_not_set(self):
+        self.ai.set_language("English")
+        self.assertEqual(
+            self.ai.reply("कृत्रिम बुद्धिमत्ता क्या है?"),
+            "कृत्रिम बुद्धिमत्ता (AI) कंप्यूटर विज्ञान का एक क्षेत्र है। इसमें ऐसे सिस्टम बनाए जाते हैं जो डेटा से सीख सकते हैं, भाषा समझ सकते हैं, पैटर्न पहचान सकते हैं और समस्याएँ हल करने में मदद कर सकते हैं।"
+        )
+
+    def test_bodo_exact_answer_even_if_language_selector_is_not_set(self):
+        self.ai.set_language("English")
+        self.assertEqual(
+            self.ai.reply("Ang mwsayw"),
+            "I dance."
+        )
+
     def test_empty_question(self):
         self.assertEqual(
             self.ai.reply(""),
