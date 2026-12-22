@@ -1,8 +1,8 @@
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from ai.agent import AgentEngine
-from ai.web_search import _ResultParser
+from ai.web_search import _ResultParser, WebSearchAgent
 
 
 class TestAgentEngine(unittest.TestCase):
@@ -35,6 +35,25 @@ class TestAgentEngine(unittest.TestCase):
         parser.feed(html)
         self.assertEqual(parser.results[0]["title"], "Example Story")
         self.assertEqual(parser.results[0]["url"], "https://example.com/story")
+
+    def test_bing_rss_parser_extracts_result(self):
+        agent = WebSearchAgent()
+        rss = b'<rss><channel><item><title>Space story</title><link>https://example.com</link><description>Summary</description></item></channel></rss>'
+        with patch.object(agent, "_request", return_value=rss):
+            results = agent._search_bing_news("space", 5)
+        self.assertEqual(results[0]["title"], "Space story")
+        self.assertEqual(results[0]["url"], "https://example.com")
+
+    def test_search_falls_back_to_bing(self):
+        agent = WebSearchAgent()
+        with patch.object(agent, "_search_duckduckgo", side_effect=OSError("blocked")), \
+             patch.object(agent, "_search_bing_news", return_value=[{
+                 "title": "Space update", "snippet": "Summary",
+                 "url": "https://example.com"
+             }]):
+            answer = agent.search("latest space news")
+        self.assertIn("Search source: Bing News", answer)
+        self.assertIn("Space update", answer)
 
     def test_unsupported_request_returns_none(self):
         self.assertIsNone(self.agent.run("hello Zora"))
