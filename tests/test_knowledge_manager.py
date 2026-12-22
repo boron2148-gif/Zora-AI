@@ -36,7 +36,7 @@ class TestKnowledgeManager(unittest.TestCase):
     def test_similar_learned_question_matches(self):
         self.manager.update(
             "What can Zora AI learn from users?",
-            "Zora AI can learn new answers from users."
+            "Zora AI can learn new answers from users and remember them."
         )
 
         self.assertEqual(
