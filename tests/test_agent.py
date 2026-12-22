@@ -70,7 +70,7 @@ class TestAgentEngine(unittest.TestCase):
              patch.object(agent, "_search_bing_news", return_value=[{
                  "title": "Space update", "snippet": "Summary",
                  "url": "https://example.com"
-             }]):
+             }]), patch.object(agent, "_read_article", return_value=""):
             answer = agent.search("latest space news")
         self.assertIn("Search source: Bing News", answer)
         self.assertIn("Space update", answer)
@@ -81,7 +81,8 @@ class TestAgentEngine(unittest.TestCase):
             {"title": "Space update", "snippet": "NASA announced a new space mission. More details follow.", "url": "https://example.com/1"},
             {"title": "Second update", "snippet": "A telescope found a distant planet.", "url": "https://example.com/2"},
         ]
-        with patch.object(agent, "_search_duckduckgo", return_value=results):
+        with patch.object(agent, "_search_duckduckgo", return_value=results), \
+             patch.object(agent, "_read_article", return_value=""):
             answer = agent.search("space news")
         self.assertIn("AI Summary:", answer)
         self.assertIn("NASA announced a new space mission.", answer)
