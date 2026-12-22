@@ -8,6 +8,8 @@ from urllib.error import URLError, HTTPError
 from urllib.parse import parse_qs, quote_plus, urlparse
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
+import html
+import re
 
 
 class _ResultParser(HTMLParser):
@@ -112,6 +114,36 @@ class WebSearchAgent:
                 break
         return results
 
+    @staticmethod
+    def _summarize_results(results, max_points=3):
+        """Create a short extractive summary from search-result snippets."""
+        points = []
+        seen = set()
+        for result in results:
+            title = html.unescape(result.get("title", "")).strip()
+            snippet = html.unescape(result.get("snippet", "")).strip()
+            snippet = re.sub(r"<[^>]+>", " ", snippet)
+            snippet = " ".join(snippet.split())
+            candidate = snippet or title
+            if not candidate:
+                continue
+            parts = re.split(r"(?<=[.!?])\\s+", candidate)
+            candidate = parts[0].strip()
+            if len(candidate) > 240:
+                candidate = candidate[:237].rsplit(" ", 1)[0] + "..."
+            key = candidate.casefold()
+            if key not in seen:
+                seen.add(key)
+                points.append(candidate)
+            if len(points) >= max_points:
+                break
+
+        if not points:
+            return "AI Summary: Search results found, but there were no readable snippets."
+        return "AI Summary:\\n" + "\\n".join(
+            "- " + point for point in points
+        )
+
     def search(self, query, limit=5):
         query = " ".join(str(query).split()).strip()
         if not query:
@@ -129,7 +161,8 @@ class WebSearchAgent:
                 results = search_method(query, limit)
                 if results:
                     lines = ["Web search results for: " + query,
-                             "Search source: " + provider]
+                             "Search source: " + provider,
+                             self._summarize_results(results)]
                     for index, result in enumerate(results, 1):
                         lines.append(str(index) + ". " + result["title"])
                         if result["snippet"]:
