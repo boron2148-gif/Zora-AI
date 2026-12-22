@@ -97,7 +97,7 @@ class AgentEngine:
             # recent/current information. General explanations should use
             # Zora's local knowledge and training data first.
             if topic and re.search(
-                r"\\b(latest|recent|current|today|tonight|news|this week|this month)\\b",
+                r"\b(latest|recent|current|today|tonight|news|this week|this month)\b",
                 topic,
                 re.IGNORECASE,
             ):
