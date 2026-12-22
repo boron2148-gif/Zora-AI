@@ -13,6 +13,10 @@ class TestAgentEngine(unittest.TestCase):
     def test_calculator(self):
         self.assertEqual(self.agent.run("calculate 12 * (3 + 2)"), "The answer is 60.")
 
+    def test_calculator_accepts_unicode_multiplication_and_division(self):
+        self.assertEqual(self.agent.run("What is 25 × 4?"), "The answer is 100.")
+        self.assertEqual(self.agent.run("What is 25 ÷ 5?"), "The answer is 5.")
+
     def test_calculator_rejects_code(self):
         self.assertIsNone(self.agent.run("calculate __import__('os').system('echo hi')"))
 
