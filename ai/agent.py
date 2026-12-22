@@ -93,7 +93,14 @@ class AgentEngine:
         )
         if explain_match:
             topic = explain_match.group(1).strip().rstrip(" .!?")
-            if topic:
+            # Use live search only when the user explicitly asks about
+            # recent/current information. General explanations should use
+            # Zora's local knowledge and training data first.
+            if topic and re.search(
+                r"\\b(latest|recent|current|today|tonight|news|this week|this month)\\b",
+                topic,
+                re.IGNORECASE,
+            ):
                 return self.tools["web_explain"](topic)
 
         search_patterns = (
