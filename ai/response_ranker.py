@@ -23,9 +23,26 @@ class ResponseRanker:
 
         return re.findall(r"\b\w+\b", text.casefold())
 
+    STOP_WORDS = {
+        "a", "an", "and", "are", "as", "at", "be", "by", "can",
+        "could", "did", "do", "does", "for", "from", "had", "has",
+        "have", "how", "i", "in", "is", "it", "may", "me", "of",
+        "on", "or", "our", "please", "should", "that", "the", "their",
+        "them", "there", "these", "they", "this", "to", "us", "was",
+        "we", "were", "what", "when", "where", "which", "who", "why",
+        "will", "with", "would", "you", "your"
+    }
+
+    def _content_tokens(self, text):
+        return [
+            token for token in self.tokenize(text)
+            if token not in self.STOP_WORDS
+        ]
+
     def score(self, query, response):
-        query_tokens = self.tokenize(query)
-        response_tokens = self.tokenize(response)
+        # Ignore common question words so topic words drive retrieval.
+        query_tokens = self._content_tokens(query)
+        response_tokens = self._content_tokens(response)
 
         if not query_tokens or not response_tokens:
             return 0.0
