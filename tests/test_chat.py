@@ -40,6 +40,15 @@ class TestZoraChat(unittest.TestCase):
         self.assertIn("Earth's gravity", answer)
 
 
+    def test_atom_and_molecule_question_returns_relevant_answer(self):
+        self.ai.set_language("English")
+        answer = self.ai.reply(
+            "What is the difference between an atom and a molecule?"
+        )
+        self.assertIn("basic unit of a chemical element", answer)
+        self.assertIn("two or more atoms", answer)
+        self.assertNotIn("Machine learning", answer)
+
     def test_greeting_matches_extra_spaces_and_punctuation(self):
         self.ai.set_language("English")
         self.assertEqual(
