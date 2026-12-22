@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from flask import Flask, jsonify, request, send_file
@@ -20,7 +19,26 @@ except Exception as error:
     print("Transformer unavailable:", error)
 
 # Create one chatbot instance.
-ai = ZoraAI(generator=generator)
+ai = ZoraAI()
+
+
+def detect_language(message, requested_language="Auto"):
+    """Choose a language from the selector or detect Devanagari Hindi."""
+    requested = requested_language.strip().title() if isinstance(
+        requested_language, str
+    ) else "Auto"
+
+    if requested != "Auto":
+        return requested
+
+    if any("\u0900" <= character <= "\u097f" for character in message):
+        return "Hindi"
+
+    return "English"
+
+
+if generator is not None:
+    ai.set_generator(generator)
 
 
 @app.route("/", methods=["GET"])
@@ -42,7 +60,7 @@ def chat():
     data = request.get_json(silent=True) or {}
 
     message = data.get("message", "")
-    language = data.get("language", "English")
+    requested_language = data.get("language", "Auto")
 
     if not isinstance(message, str) or not message.strip():
         return jsonify({
@@ -50,6 +68,7 @@ def chat():
         }), 400
 
     try:
+        language = detect_language(message.strip(), requested_language)
         ai.set_language(language)
         answer = ai.reply(message.strip())
 
